@@ -691,9 +691,9 @@ addEventListener("beforeprint",()=>{if(document.body.classList.contains("prview"
 document.getElementById("printw").onclick=openPrint;
 menu.addEventListener("click",e=>{if(e.target.closest("[data-print]"))openPrint()});
 
-/* ---------- 複習: 單字卡（韓→中）, 中翻韓, 聽音選意思; words or phrases of one theme / subcategory ----------
+/* ---------- 複習: 韓→中, 中翻韓, 聽音選意思, 填空, 綜合測驗; any mix of words, phrases and example sentences of one theme / subcategory ----------
    Progress is kept per device in localStorage "kr-review-v1": {<key>: {b: box 0–5, d: next due (ms), n: times missed}},
-   key "w:<word id>" or "p:<word id>:<phrase id>". 記住 on the first try moves an item up one box (due again 1/3/7/14/30 days later);
+   key "w:<word id>", "p:<word id>:<phrase id>" or "s:<word id>:<example id>". 記住 on the first try moves an item up one box (due again 1/3/7/14/30 days later);
    再看一次 puts it back to box 0, it comes back a few cards later in the same round, and it is picked first next time. */
 const RVK="kr-review-v1",DAY=864e5,GAP=[0,1,3,7,14,30];
 var RVS={};try{RVS=JSON.parse(localStorage.getItem(RVK)||"{}")||{}}catch(e){}
@@ -708,31 +708,37 @@ function rvAbsorb(items){const mine=RVS;RVS=rvMerge(mine,items);try{localStorage
   if(Object.entries(mine).some(([k,v])=>!items[k]||(v.t||0)>(items[k].t||0)))rvLater()} /* this device has answers the others have not seen yet */
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&rvSyncT)rvSync()});
 const rvSaveS=()=>{try{localStorage.setItem(RVK,JSON.stringify(RVS))}catch(e){}rvLater()};
-let rvo={kind:"word",theme:null,sub:null,mode:"card",n:20};
-try{Object.assign(rvo,JSON.parse(localStorage.getItem(RVK+"-opt")||"{}"))}catch(e){}
+let rvo={kinds:["word"],theme:null,sub:null,mode:"card",n:20};
+try{const o=JSON.parse(localStorage.getItem(RVK+"-opt")||"{}");if(o.kind&&!o.kinds)o.kinds=[o.kind];delete o.kind;Object.assign(rvo,o)}catch(e){}
+if(!Array.isArray(rvo.kinds)||!rvo.kinds.length)rvo.kinds=["word"];
 const rvSaveO=()=>{try{localStorage.setItem(RVK+"-opt",JSON.stringify(rvo))}catch(e){}};
 let RV=null;
 const rv=document.getElementById("rv");
-const RVMODES=[["card","🃏","單字卡（韓→中）","看韓文、聽發音，想中文意思，再翻面對答案"],["zk","🔁","中翻韓","看中文，想韓文怎麼說，再翻面對答案"],["listen","🎧","聽音選意思","聽語音，從四個中文意思裡選一個"]];
+const RVKINDS=[["word","單字"],["phrase","片語"],["sent","句子"]];
+const RVMODES=[["card","🃏","韓→中","看韓文想中文意思，再翻面對答案"],["zk","🔁","中翻韓","看中文想韓文怎麼說，再翻面對答案"],["listen","🎧","聽音選意思","聽語音，從四個中文意思裡選一個"],["fill","✏️","填空","例句挖掉一個地方，從四個選項選出該填的"],["mix","🎲","綜合測驗","每題隨機換成上面四種方式之一"]];
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function setSect(s){const on=s==="rv";document.body.classList.toggle("rvmode",on);rv.hidden=!on;
   document.querySelectorAll(".sect [data-sect]").forEach(b=>{if(b.dataset.sect===s)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   if(on){closeSheet();rvDraw()}scrollTo(0,0)}
 document.querySelector(".sect").addEventListener("click",e=>{const b=e.target.closest("[data-sect]");if(b&&!b.disabled)setSect(b.dataset.sect)});
 
+/* a fill-in-the-blank needs an example whose highlighted part (hl) really appears in the sentence */
+const rvCz=e=>{if(!e||!e.ko)return null;const h=(e.hl||[]).filter(x=>x&&e.ko.includes(x)).sort((a,b)=>b.length-a.length)[0];return h?{ko:e.ko,zh:e.zh||"",hl:e.hl,gap:h,aud:e.audio||null}:null};
 function rvTheme(o){return o.theme?THEMES.find(t=>t.key===o.theme&&(t.words.length||!t.virtual))||null:null}
-function rvItems(o){const th=rvTheme(o),tk=th?th.key:null;let ws=th?th.words:WORDS;
+function rvItems(o,kinds){const th=rvTheme(o),tk=th?th.key:null;let ws=th?th.words:WORDS;kinds=kinds||o.kinds;
   if(th&&o.sub){const subs=th.subs;ws=ws.filter(w=>o.sub==="未分類"?!subs.includes(subOf(w,tk)):subOf(w,tk)===o.sub)}
-  let out;
-  if(o.kind==="word")out=ws.map(w=>{const ms=tk?w.meanings.filter(m=>inT(m,tk)):[];const mm=ms.length?ms:w.meanings;
-      const ids=new Set(mm.flatMap(m=>m.example_ids));const e=w.examples.find(e=>ids.has(e.id)&&e.ko)||w.examples.find(e=>e.ko);
-      return {k:"w:"+w.id,w,ko:w.word,aud:w.audio||null,zh:mm.map(m=>m.zh).filter(Boolean).join("；"),pr:w.pronunciation,pos:w.pos.join("・"),ex:e}});
-  else{const seen=new Set();out=[];
-    ws.forEach(w=>(tk?themePhrases(w,tk):w.phrases).forEach(p=>{const k="p:"+w.id+":"+p.id;if(seen.has(k)||!p.phrase)return;seen.add(k);
-      out.push({k,w,p,ko:yoFull(p),aud:pAud(p),zh:p.zh||"",from:w.word,ex:p.examples.find(e=>e.ko)})}))}
-  out=out.filter(it=>it.ko&&it.zh);
-  if(o.mode==="listen")out=out.filter(it=>it.aud); /* listening needs a real recording (grammar patterns have none on purpose) */
-  return out}
+  const out=[],seenS=new Set();
+  const wordExs=w=>{const ms=tk?w.meanings.filter(m=>inT(m,tk)):[];const mm=ms.length?ms:w.meanings;const ids=new Set(mm.flatMap(m=>m.example_ids));
+    const linked=new Set(w.meanings.flatMap(m=>m.example_ids));return {mm,exs:w.examples.filter(e=>e.ko&&(ids.has(e.id)||!linked.has(e.id)))}};
+  const phs=w=>(tk?themePhrases(w,tk):w.phrases).filter(p=>p.phrase);
+  ws.forEach(w=>{const {mm,exs}=wordExs(w);
+    if(kinds.includes("word"))out.push({k:"w:"+w.id,w,ko:w.word,aud:w.audio||null,zh:mm.map(m=>m.zh).filter(Boolean).join("；"),pr:w.pronunciation,pos:w.pos.join("・"),
+      ex:exs[0]||w.examples.find(e=>e.ko),cz:exs.map(rvCz).filter(Boolean)});
+    if(kinds.includes("phrase"))phs(w).forEach(p=>out.push({k:"p:"+w.id+":"+p.id,w,p,ko:yoFull(p),aud:pAud(p),zh:p.zh||"",from:w.word,ex:p.examples.find(e=>e.ko),cz:p.examples.map(rvCz).filter(Boolean)}));
+    if(kinds.includes("sent"))[...exs,...phs(w).flatMap(p=>p.examples)].forEach((e,i)=>{if(!e||!e.ko||!e.zh||seenS.has(e.ko))return;seenS.add(e.ko);
+      out.push({k:"s:"+w.id+":"+(e.id||i),w,s:1,ko:e.ko,hl:e.hl,aud:e.audio||null,zh:e.zh,from:w.word,cz:[rvCz(e)].filter(Boolean)})})});
+  const seen=new Set();return out.filter(it=>{if(!it.ko||!it.zh||seen.has(it.k))return false;seen.add(it.k);return rvCan(it,o.mode)})}
+function rvCan(it,m){return m==="listen"?!!it.aud:m==="fill"?it.cz.length>0:true} /* listening needs a real recording (grammar patterns have none on purpose) */
 function rvStat(items){const now=Date.now();let due=0,miss=0,nw=0;
   items.forEach(it=>{const s=RVS[it.k];if(!s)nw++;else if(s.d<=now){due++;if(!s.b)miss++}});return {due,miss,nw}}
 /* missed first, then due, then never reviewed, then the ones due soonest */
@@ -741,63 +747,74 @@ function rvPick(items,n){const now=Date.now();
   return shuf(items.map(it=>[it,sc(it)]).sort((a,b)=>a[1]-b[1]).slice(0,n||items.length).map(x=>x[0]))}
 
 function rvSetup(){const o=rvo;if(o.theme&&!rvTheme(o)){o.theme=null;o.sub=null}
-  const th=rvTheme(o),cnt=x=>rvItems({...o,...x}).length;
+  const th=rvTheme(o),cnt=(x,k)=>rvItems({...o,...x},k).length;
   const subs=th&&th.subs.length?[null,...th.subs,...(th.words.some(w=>!th.subs.includes(subOf(w,th.key)))?["未分類"]:[])]:[];
   if(o.sub&&!subs.includes(o.sub))o.sub=null;
-  const items=rvItems(o),s=rvStat(items),kn=o.kind==="word"?"單字":"片語";
+  const items=rvItems(o),s=rvStat(items),kn=o.kinds.map(k=>RVKINDS.find(x=>x[0]===k)[1]).join("、");
   const cards=THEMES.filter(t=>!t.virtual||t.words.length);
-  rv.innerHTML=`<div class="rvbox"><div class="rvlab">複習什麼</div><div class="seg">${[["word","單字"],["phrase","片語"]].map(([k,n])=>`<button type="button" data-rvkind="${k}" aria-pressed="${o.kind===k}">${n}<small>${cnt({kind:k})}</small></button>`).join("")}</div></div>
+  rv.innerHTML=`<div class="rvbox"><div class="rvlab">複習什麼（可以複選）</div><div class="rvchips">${RVKINDS.map(([k,n])=>`<button class="tchip" type="button" data-rvkind="${k}" aria-pressed="${o.kinds.includes(k)}">${o.kinds.includes(k)?"✓ ":""}${n}<small>${cnt({},[k])}</small></button>`).join("")}</div></div>
   <div class="rvbox"><div class="rvlab">範圍</div><div class="rvchips"><button class="tchip" type="button" data-rvth="" aria-pressed="${!th}">全部<small>${cnt({theme:null,sub:null})}</small></button>${cards.map(t=>`<button class="tchip" type="button" data-rvth="${esc(t.key)}" aria-pressed="${!!th&&th.key===t.key}">${esc(t.name)}<small>${cnt({theme:t.key,sub:null})}</small></button>`).join("")}</div>
     ${subs.length?`<div class="rvchips subs">${subs.map(x=>`<button class="tchip" type="button" data-rvsub="${esc(x??"")}" aria-pressed="${o.sub===x}">${esc(x??"整個主題")}<small>${cnt({sub:x})}</small></button>`).join("")}</div>`:""}</div>
   <div class="rvbox"><div class="rvlab">方式</div><div class="rvmodes">${RVMODES.map(([k,ic,n,d])=>`<button class="rvm" type="button" data-rvmode="${k}" aria-pressed="${o.mode===k}"><span class="ic" aria-hidden="true">${ic}</span><b>${n}</b><small>${d}</small></button>`).join("")}</div></div>
   <div class="rvbox"><div class="rvlab">一次幾題</div><div class="seg">${[10,20,30,0].map(n=>`<button type="button" data-rvn="${n}" aria-pressed="${o.n===n}">${n||"全部"}</button>`).join("")}</div></div>
-  ${items.length?`<p class="rvinfo">這個範圍有 ${items.length} 個${kn}${o.mode==="listen"&&o.kind==="phrase"?"（有語音的）":""}：${s.due?`${s.due} 個該複習了${s.miss?`（其中 ${s.miss} 個上次沒記住）`:""}、`:""}${s.nw} 個還沒複習過。${s.due?"會先出沒記住的和該複習的。":""}</p>
-  <button class="aigo rvgo" type="button" data-rvgo="1">開始複習</button>`:`<p class="rvempty">這個範圍沒有可以複習的${kn}</p>`}`}
+  ${items.length?`<p class="rvinfo">這個範圍有 ${items.length} 題（${esc(kn)}${o.mode==="listen"?"，有語音的":o.mode==="fill"?"，有例句可以挖空的":""}）：${s.due?`${s.due} 題該複習了${s.miss?`（其中 ${s.miss} 題上次沒記住）`:""}、`:""}${s.nw} 題還沒複習過。${s.due?"會先出沒記住的和該複習的。":""}</p>
+  <button class="aigo rvgo" type="button" data-rvgo="1">開始複習</button>`:`<p class="rvempty">這個範圍沒有可以這樣複習的${esc(kn)}</p>`}`}
 
 function rvStart(items){if(!items.length)return;
-  const pool=rvItems(rvo),all=rvItems({...rvo,theme:null,sub:null,mode:"card"});
-  RV={mode:rvo.mode,kind:rvo.kind,queue:items.slice(),total:items.length,first:{},okN:0,pool,all,cur:null,flip:false,pick:null};
+  const pool=rvItems({...rvo,mode:"card"}),all=rvItems({...rvo,theme:null,sub:null,mode:"card"},["word","phrase","sent"]);
+  RV={mode:rvo.mode,queue:items.slice(),total:items.length,first:{},okN:0,pool,all,cur:null,flip:false,pick:null};
   rvNext()}
-function rvNext(){RV.cur=RV.queue.shift()||null;RV.flip=false;RV.pick=null;RV.opts=null;
-  if(RV.cur&&RV.mode==="listen")RV.opts=rvOpts(RV.cur);
+/* no sound plays by itself: every recording starts only when its button or the Korean text is tapped */
+function rvNext(){const it=RV.cur=RV.queue.shift()||null;RV.flip=false;RV.pick=null;RV.opts=null;RV.q=null;
+  if(it){const ms=RV.mode==="mix"?["card","zk","listen","fill"].filter(m=>rvCan(it,m)):[RV.mode];RV.qm=ms[Math.floor(Math.random()*ms.length)];
+    if(RV.qm==="listen")RV.opts=rvOpts(it,x=>x.zh,it.zh);
+    if(RV.qm==="fill"){RV.q=it.cz[Math.floor(Math.random()*it.cz.length)];RV.opts=rvOpts(it,x=>x.cz.map(c=>c.gap),RV.q.gap,rvLike(RV.q.gap))}}
   rvDraw();scrollTo(0,0);
-  const it=RV.cur;if(it&&(RV.mode==="card"||RV.mode==="listen"))play(it.ko,it.aud);
-  [it,RV.queue[0]].forEach(x=>{if(x){if(x.aud)fetchAud(x.aud);if(x.ex&&x.ex.audio)fetchAud(x.ex.audio)}})}
-function rvOpts(it){const zs=new Set([it.zh]),out=[it.zh];
-  for(const src of [shuf(RV.pool.slice()),shuf(RV.all.filter(x=>x.k[0]===it.k[0]))])for(const x of src){if(out.length>=4)break;if(!zs.has(x.zh)){zs.add(x.zh);out.push(x.zh)}}
+  [it,RV.queue[0]].forEach(x=>{if(x){if(x.aud)fetchAud(x.aud);if(x.ex&&x.ex.audio)fetchAud(x.ex.audio);x.cz.forEach(c=>c.aud&&fetchAud(c.aud))}})}
+/* three wrong choices: same kind (word / phrase / sentence) from this range first, then from everything */
+function rvOpts(it,get,ans,like){const seen=new Set([ans]),out=[ans],kind=it.k[0];
+  for(const src of [RV.pool,RV.all]){let c=[];for(const x of shuf(src.filter(x=>x.k[0]===kind&&x.k!==it.k)))for(const v of [].concat(get(x)))if(v&&!seen.has(v)){seen.add(v);c.push(v)}
+    if(like)c=c.map(v=>[v,like(v)+Math.random()]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]); /* fill-in: wrong choices that look like the answer (same ending, similar length) */
+    out.push(...c.slice(0,4-out.length));if(out.length>=4)break}
   return shuf(out)}
+const rvLike=a=>v=>(v.slice(-1)===a.slice(-1)?2:0)+(v.split(" ").length===a.split(" ").length?1:0)-Math.abs(v.length-a.length)/4;
 function rvGrade(ok){const it=RV.cur,now=Date.now(),s=RVS[it.k]||{b:0,d:0,n:0};
   const firstTry=!(it.k in RV.first);if(firstTry)RV.first[it.k]=ok;
   if(ok){s.b=firstTry?Math.min(5,(s.b||0)+1):1;s.d=now+GAP[s.b]*DAY;RV.okN++}
   else{s.b=0;s.d=now;s.n=(s.n||0)+1;RV.queue.splice(Math.min(RV.queue.length,3+Math.floor(Math.random()*2)),0,it)}
   s.t=now;RVS[it.k]=s;rvSaveS()}
 
-const rvKo=(it,big)=>`<div class="rvq${it.p?" rvph":""}"${sa(it.ko,it.aud)}>${esc(it.ko)}${it.p?yo(it.p):""}</div>`;
+const rvKo=it=>`<div class="rvq${it.p?" rvph":it.s?" rvs":""}"${sa(it.ko,it.aud)}>${it.s?mark(it.ko,it.hl):esc(it.ko)}${it.p?yo(it.p):""}</div>`;
 const rvMeta=it=>`<div class="rvrow">${it.pr?`<span class="rvpr">[${esc(it.pr)}]</span>`:""}${it.pos?`<span class="pos">${esc(it.pos)}</span>`:""}${it.from?`<span class="rvhint">出自 ${esc(it.from)}</span>`:""}</div>`;
 const rvEx=it=>it.ex?ex(it.ex):"";
-function rvCard(){const it=RV.cur,m=RV.mode;let face="",foot="";
+const rvTag={card:"韓→中",zk:"中翻韓",listen:"聽音選意思",fill:"填空"};
+function rvCard(){const it=RV.cur,m=RV.qm;let face="",foot="";const kindN={w:"單字",p:"片語",s:"句子"}[it.k[0]];
   if(m==="card"){face=`<div class="rvrow">${rvKo(it)}${say(it.ko,it.aud)}</div>${it.pr?`<div class="rvpr">[${esc(it.pr)}]</div>`:""}`+
       (RV.flip?`<div class="rvans"><div class="rvzh">${esc(it.zh)}</div>${it.pos||it.from?rvMeta({...it,pr:null}):""}${rvEx(it)}</div>`:`<div class="rvhint">想想中文意思，點卡片翻面</div>`)}
-  else if(m==="zk"){face=`<div class="rvq zhq">${esc(it.zh)}</div>${it.pos?`<div class="rvrow"><span class="pos">${esc(it.pos)}</span></div>`:""}`+
+  else if(m==="zk"){face=`<div class="rvq zhq${it.s?" rvs":""}">${esc(it.zh)}</div>${it.pos?`<div class="rvrow"><span class="pos">${esc(it.pos)}</span></div>`:""}`+
       (RV.flip?`<div class="rvans"><div class="rvrow">${rvKo(it)}${say(it.ko,it.aud)}</div>${it.pr||it.from?rvMeta({...it,pos:null}):""}${rvEx(it)}</div>`:`<div class="rvhint">想想韓文怎麼說，點卡片翻面</div>`)}
-  else{const done=RV.pick!=null,right=done&&RV.pick===it.zh;
-    face=`<button class="rvplay" type="button" data-say="${esc(it.ko)}" data-audio="${esc(it.aud)}" aria-label="再聽一次">${ico}</button>`+
-      (done?`<div class="rvans"><div class="rvres ${right?"good":"bad"}">${right?"答對了！":"答錯了，正確答案是："}</div><div class="rvrow">${rvKo(it)}${say(it.ko,it.aud)}</div><div class="rvzh">${esc(it.zh)}</div>${it.pr||it.pos||it.from?rvMeta(it):""}${rvEx(it)}</div>`:`<div class="rvhint">點按鈕可以再聽一次</div>`);
-    foot=`<div class="rvopts">${RV.opts.map(z=>`<button class="rvopt${done&&z===it.zh?" right":""}${done&&z===RV.pick&&!right?" wrong":""}" type="button" data-rvpick="${esc(z)}"${done?" disabled":""}>${esc(z)}</button>`).join("")}</div>`+
+  else{const done=RV.pick!=null,ans=m==="fill"?RV.q.gap:it.zh,right=done&&RV.pick===ans;
+    if(m==="listen")face=`<button class="rvplay" type="button" data-say="${esc(it.ko)}" data-audio="${esc(it.aud)}" aria-label="播放">${ico}</button>`+
+      (done?`<div class="rvans"><div class="rvres ${right?"good":"bad"}">${right?"答對了！":"答錯了，正確答案是："}</div><div class="rvrow">${rvKo(it)}${say(it.ko,it.aud)}</div><div class="rvzh">${esc(it.zh)}</div>${it.pr||it.pos||it.from?rvMeta(it):""}${rvEx(it)}</div>`:`<div class="rvhint">點按鈕聽語音，再選中文意思</div>`);
+    else{const q=RV.q,i=q.ko.indexOf(q.gap),pre=q.ko.slice(0,i),post=q.ko.slice(i+q.gap.length);
+      face=`<div class="rvrow rvfrow"><div class="rvfill"${done?sa(q.ko,q.aud):""}>${esc(pre)}<span class="rvgap${done?(right?" good":" bad"):""}">${done?esc(q.gap):"＿＿＿"}</span>${esc(post)}</div>${done?say(q.ko,q.aud):""}</div><div class="rvfz">${esc(q.zh)}</div>`+
+      (done?`<div class="rvans"><div class="rvres ${right?"good":"bad"}">${right?"答對了！":"答錯了，正確答案是："+esc(q.gap)}</div>${it.s?"":`<div class="rvrow">${rvKo(it)}${say(it.ko,it.aud)}</div><div class="rvzh">${esc(it.zh)}</div>`}</div>`:`<div class="rvhint">選出空格該填的</div>`)}
+    foot=`<div class="rvopts">${RV.opts.map(z=>`<button class="rvopt${m==="fill"?" ko":""}${done&&z===ans?" right":""}${done&&z===RV.pick&&!right?" wrong":""}" type="button" data-rvpick="${esc(z)}"${done?" disabled":""}>${esc(z)}</button>`).join("")}</div>`+
       (done?`<button class="aigo rvwide" type="button" data-rvnext="1">${RV.queue.length?"下一題":"看結果"}</button>`:"")}
-  if(m!=="listen")foot=RV.flip?`<div class="rvbtns"><button class="again" type="button" data-rvgrade="0">再看一次</button><button class="ok" type="button" data-rvgrade="1">記住了</button></div>`:`<button class="aigo rvwide" type="button" data-rvflip="1">翻面看答案</button>`;
+  if(m==="card"||m==="zk")foot=RV.flip?`<div class="rvbtns"><button class="again" type="button" data-rvgrade="0">再看一次</button><button class="ok" type="button" data-rvgrade="1">記住了</button></div>`:`<button class="aigo rvwide" type="button" data-rvflip="1">翻面看答案</button>`;
   const pct=Math.round(100*RV.okN/RV.total);
   return `<div class="rvtop"><button class="crumbback" type="button" data-rvquit="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>結束</button><div class="rvprog"><i style="width:${pct}%"></i></div><span class="rvn">${RV.okN} / ${RV.total}</span></div>
-    <div class="rvcard${m!=="listen"&&!RV.flip?" tap":""}" id="rvcard">${face}</div>${foot}`}
+    <div class="rvcard${(m==="card"||m==="zk")&&!RV.flip?" tap":""}" id="rvcard"><div class="rvkind">${kindN}${RV.mode==="mix"?"・"+rvTag[m]:""}</div>${face}</div>${foot}`}
 function rvEnd(){const ids=Object.keys(RV.first),miss=ids.filter(k=>!RV.first[k]),okN=ids.length-miss.length;
   const byK=new Map(RV.pool.concat(RV.all).map(x=>[x.k,x]));
-  return `<div class="rvend"><h2>這一輪完成了 🎉</h2><p class="rvinfo">一次就記住 ${okN} 個${miss.length?`，再看幾次才記住 ${miss.length} 個`:""}。${miss.length?"沒記住的下次會先出現。":""}</p>
+  return `<div class="rvend"><h2>這一輪完成了 🎉</h2><p class="rvinfo">一次就記住 ${okN} 題${miss.length?`，再看幾次才記住 ${miss.length} 題`:""}。${miss.length?"沒記住的下次會先出現。":""}</p>
   ${miss.length?`<div class="rvlab">這次沒馬上記住的</div><div class="list">${miss.map(k=>byK.get(k)).filter(Boolean).map(it=>`<div class="rvmiss"><b${sa(it.ko,it.aud)}>${esc(it.ko)}</b><span>${esc(it.zh)}</span>${say(it.ko,it.aud)}</div>`).join("")}</div>`:""}
-  <div class="rvbtns">${miss.length?`<button class="ok" type="button" data-rvagain="1">再複習沒記住的 ${miss.length} 個</button>`:""}<button class="${miss.length?"again":"ok"}" type="button" data-rvgo="1">再來一輪</button><button class="again" type="button" data-rvquit="1">回到設定</button></div></div>`}
+  <div class="rvbtns">${miss.length?`<button class="ok" type="button" data-rvagain="1">再複習沒記住的 ${miss.length} 題</button>`:""}<button class="${miss.length?"again":"ok"}" type="button" data-rvgo="1">再來一輪</button><button class="again" type="button" data-rvquit="1">回到設定</button></div></div>`}
 function rvDraw(){if(!RV){rvSetup();return}if(!RV.cur&&rvSyncT)rvSync();rv.innerHTML=RV.cur?rvCard():rvEnd()}
 
 rv.addEventListener("click",e=>{const t=e.target,b=t.closest("button");
-  if(b&&b.dataset.rvkind){rvo.kind=b.dataset.rvkind;rvSaveO();rvSetup();return}
+  if(b&&b.dataset.rvkind){const k=b.dataset.rvkind,on=rvo.kinds.includes(k);if(on&&rvo.kinds.length===1){toast("至少要選一種");return}
+    rvo.kinds=on?rvo.kinds.filter(x=>x!==k):RVKINDS.map(x=>x[0]).filter(x=>x===k||rvo.kinds.includes(x));rvSaveO();rvSetup();return}
   if(b&&b.dataset.rvth!=null){rvo.theme=b.dataset.rvth||null;rvo.sub=null;rvSaveO();rvSetup();return}
   if(b&&b.dataset.rvsub!=null){rvo.sub=b.dataset.rvsub||null;rvSaveO();rvSetup();return}
   if(b&&b.dataset.rvmode){rvo.mode=b.dataset.rvmode;rvSaveO();rvSetup();return}
@@ -806,9 +823,9 @@ rv.addEventListener("click",e=>{const t=e.target,b=t.closest("button");
   if(b&&b.dataset.rvagain){const miss=Object.keys(RV.first).filter(k=>!RV.first[k]),byK=new Map(RV.pool.concat(RV.all).map(x=>[x.k,x]));rvStart(shuf(miss.map(k=>byK.get(k)).filter(Boolean)));return}
   if(b&&b.dataset.rvquit){if(rvSyncT)rvSync();RV=null;rvSetup();scrollTo(0,0);return}
   if(!RV||!RV.cur)return;
-  const flip=()=>{RV.flip=true;rvDraw();if(RV.mode==="zk")play(RV.cur.ko,RV.cur.aud)};
+  const flip=()=>{RV.flip=true;rvDraw()};
   if(b&&b.dataset.rvflip){flip();return}
   if(b&&b.dataset.rvgrade){rvGrade(b.dataset.rvgrade==="1");rvNext();return}
-  if(b&&b.dataset.rvpick!=null){if(RV.pick!=null)return;RV.pick=b.dataset.rvpick;rvGrade(RV.pick===RV.cur.zh);rvDraw();return}
+  if(b&&b.dataset.rvpick!=null){if(RV.pick!=null)return;RV.pick=b.dataset.rvpick;rvGrade(RV.pick===(RV.qm==="fill"?RV.q.gap:RV.cur.zh));rvDraw();return}
   if(b&&b.dataset.rvnext){rvNext();return}
-  if(!b&&RV.mode!=="listen"&&!RV.flip&&t.closest("#rvcard"))flip()});
+  if(!b&&(RV.qm==="card"||RV.qm==="zk")&&!RV.flip&&t.closest("#rvcard"))flip()});
