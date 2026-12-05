@@ -800,9 +800,9 @@ function rvCard(){const it=RV.cur,m=RV.qm;let face="",foot="";const kindN={w:"�
     else{const q=RV.q,i=q.ko.indexOf(q.gap),pre=q.ko.slice(0,i),post=q.ko.slice(i+q.gap.length),g=[...q.gap.replace(/\s/g,"")];
       const blank=RV.hint?esc(g.slice(0,RV.hint).join(""))+"＿".repeat(Math.max(1,g.length-RV.hint)):"＿".repeat(Math.max(3,g.length));
       if(m==="type")face=`<div class="rvq zhq${it.s?" rvs":""}">${esc(it.zh)}</div>${it.pos?`<div class="rvrow"><span class="pos">${esc(it.pos)}</span></div>`:""}${done?"":`<div class="rvfill rvtq"><span class="rvgap">${blank}</span></div>`}`+
-        (done?`<div class="rvans"><div class="rvres ${right?"good":"bad"}">${right?"答對了！":RV.pick===""?"正確答案：":"答錯了，正確答案："}</div><div class="rvrow">${rvKo(it)}${say(it.ko,it.aud)}</div>${!right&&RV.pick?`<div class="rvhint">你打的：<span class="rvmine">${esc(RV.pick)}</span></div>`:""}${it.pr||it.from?rvMeta({...it,pos:null}):""}${rvEx(it)}</div>`:`<div class="rvhint">${it.p&&it.p.yo?"打요形或原形都可以，요形":"共"} ${g.length} 個字</div>`);
+        (done?`<div class="rvans"><div class="rvres ${right?"good":"bad"}">${right?"答對了！":RV.pick===""?"正確答案：":"答錯了，正確答案："}</div><div class="rvrow">${rvKo(it)}${say(it.ko,it.aud)}</div>${!right&&RV.pick?`<div class="rvhint">你打的：<span class="rvmine">${esc(RV.pick)}</span></div>${RV.spc?`<div class="rvres bad">只差在空格（띄어쓰기），要再注意喔</div>`:""}`:""}${it.pr||it.from?rvMeta({...it,pos:null}):""}${rvEx(it)}</div>`:`<div class="rvhint">${it.p&&it.p.yo?"打요形或原形都可以，요形":"共"} ${g.length} 個字，空格也要打對</div>`);
       else face=`<div class="rvrow rvfrow"><div class="rvfill"${done?sa(q.ko,q.aud):""}>${esc(pre)}<span class="rvgap${done?(right?" good":" bad"):""}">${done?esc(q.gap):blank}</span>${esc(post)}</div>${done?say(q.ko,q.aud):""}</div><div class="rvfz">${esc(q.zh)}</div>`+
-      (done?`<div class="rvans"><div class="rvres ${right?"good":"bad"}">${right?"答對了！":RV.pick===""?"正確答案是："+esc(q.gap):"答錯了，正確答案是："+esc(q.gap)}</div>${!right&&RV.pick?`<div class="rvhint">你打的：<span class="rvmine">${esc(RV.pick)}</span></div>`:""}${it.s?"":`<div class="rvrow">${rvKo(it)}${say(it.ko,it.aud)}</div><div class="rvzh">${esc(it.zh)}</div>`}</div>`:`<div class="rvhint">空格有 ${g.length} 個字</div>`)}
+      (done?`<div class="rvans"><div class="rvres ${right?"good":"bad"}">${right?"答對了！":RV.pick===""?"正確答案是："+esc(q.gap):"答錯了，正確答案是："+esc(q.gap)}</div>${!right&&RV.pick?`<div class="rvhint">你打的：<span class="rvmine">${esc(RV.pick)}</span></div>${RV.spc?`<div class="rvres bad">只差在空格（띄어쓰기），要再注意喔</div>`:""}`:""}${it.s?"":`<div class="rvrow">${rvKo(it)}${say(it.ko,it.aud)}</div><div class="rvzh">${esc(it.zh)}</div>`}</div>`:`<div class="rvhint">空格有 ${g.length} 個字，字和字之間的空格也要打對</div>`)}
     if(TY(m))foot=done?(right?"":`<button class="tbtn rvok2" type="button" data-rvmeok="1">其實我答對了（算我對）</button>`)+`<button class="aigo rvwide" type="button" data-rvnext="1">${RV.queue.length||!right?"下一題":"看結果"}</button>`:
       `<form class="rvtype" id="rvform"><input id="rvin" lang="ko" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="打出空格的韓文"><button class="aigo" type="submit">確定</button></form>
       <div class="rvbtns"><button class="again" type="button" data-rvhint="1"${RV.hint>=g0(RV.q)-1?" disabled":""}>提示一個字</button><button class="again" type="button" data-rvgiveup="1">不會，看答案</button></div>`;
@@ -839,7 +839,8 @@ rv.addEventListener("click",e=>{const t=e.target,b=t.closest("button");
   if(b&&b.dataset.rvhint){RV.hint++;const v=(document.getElementById("rvin")||{}).value||"";rvDraw();const i=document.getElementById("rvin");if(i){i.value=v;i.focus({preventScroll:true})}return}
   if(b&&b.dataset.rvgiveup){RV.pick="";RV.pend=false;rvDraw();return}
   if(!b&&(RV.qm==="card"||RV.qm==="zk")&&!RV.flip&&t.closest("#rvcard"))flip()});
-const rvNorm=s=>String(s||"").normalize("NFC").replace(/[\s.,!?~·…。，！？、]/g,"");
+const rvNorm=s=>String(s||"").normalize("NFC").replace(/[.,!?~·…。，！？、]/g,"").replace(/\s+/g," ").trim();
+const rvTight=s=>rvNorm(s).replace(/ /g,"");
 const g0=q=>[...q.gap.replace(/\s/g,"")].length;
 rv.addEventListener("submit",e=>{e.preventDefault();if(!RV||!RV.cur||!TY(RV.qm)||RV.pick!=null)return;const v=document.getElementById("rvin").value.trim();if(!v)return;
-  RV.pick=v;RV.pend=[RV.q.gap,...(RV.q.alts||[])].some(a=>rvNorm(v)===rvNorm(a));if(RV.pend)RV.pick=RV.q.gap;rvDraw()});
+  RV.pick=v;RV.pend=[RV.q.gap,...(RV.q.alts||[])].some(a=>rvNorm(v)===rvNorm(a));RV.spc=!RV.pend&&[RV.q.gap,...(RV.q.alts||[])].some(a=>rvTight(v)===rvTight(a));if(RV.pend)RV.pick=RV.q.gap;rvDraw()});
