@@ -441,10 +441,60 @@ body.prview #printout{display:block;position:fixed;inset:0;z-index:90;overflow-y
 #printout td.pk{font-weight:700;white-space:nowrap}
 :is(#printout,#prpdf).nozh .pz{visibility:hidden}
 :is(#printout,#prpdf).nozh td.pz{border-bottom:1px solid #ccc}
+/* 複習 (review): setup screen, then one card at a time */
+body.rvmode .bar,body.rvmode #out,body.rvmode #foot{display:none}
+#rv{padding-top:10px}
+.rvbox{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:7px;margin-bottom:8px}
+.rvlab{font-size:.78rem;color:var(--muted);font-weight:700}
+.rvchips{display:flex;flex-wrap:wrap;gap:6px}
+.rvchips.subs{padding-top:6px;border-top:1px dashed var(--line)}
+.rvmodes{display:grid;gap:6px}
+.rvm{display:grid;grid-template-columns:30px 1fr;gap:0 8px;align-items:center;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 12px}
+.rvm[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.rvm .ic{grid-row:span 2;font-size:1.25rem;text-align:center}
+.rvm b{color:var(--head);font-size:.95rem}.rvm small{color:var(--muted);font-size:.78rem;line-height:1.35}
+.rvinfo{font-size:.84rem;color:var(--muted);margin:6px 2px 10px;line-height:1.5}
+.rvgo{width:100%;font-size:1rem}
+.rvtop{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.rvprog{flex:1;height:6px;background:var(--line);border-radius:999px;overflow:hidden}
+.rvprog i{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width .2s}
+.rvn{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.rvcard{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px 14px 16px;min-height:200px;display:grid;align-content:center;justify-items:center;gap:6px;text-align:center}
+.rvcard.tap{cursor:pointer}
+.rvq{font-family:var(--ko);font-size:1.85rem;font-weight:700;color:var(--head);line-height:1.3;overflow-wrap:anywhere;padding:0 4px}
+.rvq.rvph{font-size:1.4rem}
+.rvq.zhq{font-family:var(--ui);font-size:1.35rem}
+.rvq .yo{font-size:.95rem;font-weight:400;color:var(--muted)}
+.rvrow{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.rvpr{color:var(--muted);font-family:var(--ko);font-size:.9rem}
+.rvhint{color:var(--muted);font-size:.8rem}
+.rvans{width:100%;border-top:1px dashed var(--line);margin-top:8px;padding-top:10px;display:grid;gap:4px;justify-items:center}
+.rvzh{font-size:1.15rem;font-weight:700;color:var(--fg)}
+.rvans .ex{text-align:left;width:100%;border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
+body.hidezh #rv .ex .z{filter:none}
+.rvbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.rvbtns button{padding:12px 8px;border-radius:14px;font-weight:700;border:1.5px solid var(--line);font-size:1rem}
+.rvbtns .again{background:var(--warm-soft);color:var(--warm);border-color:var(--warm-soft)}
+.rvbtns .ok{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+.rvwide{width:100%;margin-top:10px;font-size:1rem}
+.rvopts{display:grid;gap:7px;margin-top:10px}
+.rvopt{text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 14px;font-size:.96rem}
+.rvopt:disabled{cursor:default;opacity:1}
+.rvopt.right{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:700}
+.rvopt.wrong{border-color:var(--warm);background:var(--warm-soft);color:var(--warm)}
+#rv .rvplay{width:72px;height:72px;border-radius:50%;border:0;background:var(--accent);color:var(--surface);display:grid;place-items:center;padding:0}
+#rv .rvplay svg{width:34px;height:34px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rvres{font-size:.9rem;font-weight:700}.rvres.good{color:var(--accent)}.rvres.bad{color:var(--warm)}
+.rvend h2{margin:4px 0 2px;font-size:1.15rem;color:var(--head)}
+.rvend .list{margin-top:8px}
+.rvmiss{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:7px 10px 7px 14px}
+.rvmiss b{font-family:var(--ko);color:var(--head)}.rvmiss span{flex:1;min-width:0;color:var(--muted);font-size:.88rem}
+.rvend .rvbtns{grid-template-columns:1fr}
+.rvempty{text-align:center;color:var(--muted);padding:20px 0}
 </style>
 <div class="wrap">
   <header class="top"><h1>韓文學習</h1><span class="sync" id="sync">讀取中…</span></header>
-  <nav class="sect" aria-label="功能"><button type="button" aria-current="page">單字</button><button type="button" disabled title="準備中">文法</button><button type="button" disabled title="準備中">複習</button></nav>
+  <nav class="sect" aria-label="功能"><button type="button" data-sect="word" aria-current="page">單字</button><button type="button" disabled title="準備中">文法</button><button type="button" data-sect="rv">複習</button></nav>
   <div class="bar">
     <div class="srow2"><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
       <input id="q" type="search" placeholder="搜尋單字或片語（韓文、中文）" autocomplete="off"></label>
@@ -458,6 +508,7 @@ body.prview #printout{display:block;position:fixed;inset:0;z-index:90;overflow-y
   </div>
   <div id="out"></div>
   <p class="foot" id="foot">新增或改過的句子還沒有預先做好的語音前，會先用瀏覽器內建語音。</p>
+  <section id="rv" hidden aria-label="複習"></section>
 </div>
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="單字內容">
   <div class="sheet-in">
