@@ -241,14 +241,14 @@ function write(path,body){pend[path]=clone(body);cacheLocal();if(S.token){clearT
 /* read the file, lay the unsaved changes over it, write it back; GitHub refuses a stale sha, so a clash with another device just retries */
 async function flush(){if(saving||!S.token||!Object.keys(pend).length)return;saving=true;showSync();
   for(let tries=0;tries<4;tries++){const batch={...pend};
-    try{const cur=await S.pull();const m={...cur.map,...batch};await S.push(m,cur.sha);
+    try{const cur=await S.pull();const m={...cur.map,...batch};if(batch["meta/review"]&&cur.map["meta/review"])m["meta/review"]={items:rvMerge(cur.map["meta/review"].items,batch["meta/review"].items),t:Date.now()};await S.push(m,cur.sha);
       for(const k in batch)if(pend[k]===batch[k])delete pend[k];fails=0;dbState="on";applyRemote(m);break}
     catch(e){if(e&&e.conflict&&tries<3){await new Promise(r=>setTimeout(r,500+Math.random()*800));continue}fails++;toast("儲存失敗："+((e&&e.message)||e));break}}
   saving=false;showSync();refreshSafe();if(Object.keys(pend).length&&!fails)flush()}
-function applyRemote(m){let o={},th=null,kn={},od={};
+function applyRemote(m){let o={},th=null,kn={},od={},rvR=null;
   for(const [k,v] of [...Object.entries(m||{}),...Object.entries(pend)]){ /* unsaved local changes win */
-    if(k.startsWith("words/"))o[k.slice(6)]=v;else if(k==="meta/themes")th=v.themes;else if(k==="meta/known")kn={...(v.ids||{})};else if(k==="meta/order")od={words:v.words,phrases:v.phrases}}
-  OV=o;THEMES_OV=th;KNOWN=kn;ORDER=od;cacheLocal()}
+    if(k.startsWith("words/"))o[k.slice(6)]=v;else if(k==="meta/themes")th=v.themes;else if(k==="meta/known")kn={...(v.ids||{})};else if(k==="meta/order")od={words:v.words,phrases:v.phrases};else if(k==="meta/review")rvR=v.items}
+  OV=o;THEMES_OV=th;KNOWN=kn;ORDER=od;cacheLocal();if(rvR)rvAbsorb(rvR)}
 function saveWord(w){OV[w.id]={data:w};write("words/"+w.id,{data:w,t:Date.now()})}
 function deleteWord(id){OV[id]={deleted:true};write("words/"+id,{deleted:true,t:Date.now()})}
 function saveThemes(list){THEMES_OV=list;write("meta/themes",{themes:list,t:Date.now()})}
@@ -696,8 +696,18 @@ menu.addEventListener("click",e=>{if(e.target.closest("[data-print]"))openPrint(
    key "w:<word id>" or "p:<word id>:<phrase id>". 記住 on the first try moves an item up one box (due again 1/3/7/14/30 days later);
    再看一次 puts it back to box 0, it comes back a few cards later in the same round, and it is picked first next time. */
 const RVK="kr-review-v1",DAY=864e5,GAP=[0,1,3,7,14,30];
-let RVS={};try{RVS=JSON.parse(localStorage.getItem(RVK)||"{}")||{}}catch(e){}
-const rvSaveS=()=>{try{localStorage.setItem(RVK,JSON.stringify(RVS))}catch(e){}};
+var RVS={};try{RVS=JSON.parse(localStorage.getItem(RVK)||"{}")||{}}catch(e){}
+/* Synced like the other edits: meta/review {items: RVS} in edits.enc, written with this device's token (devices without one keep it locally).
+   Each item carries t (last answered); merging two copies keeps the newer item, so two devices never wipe each other's answers. */
+for(const k in RVS)if(RVS[k]&&!RVS[k].t)RVS[k].t=1;
+function rvMerge(a,b){const o={...(a||{})};for(const [k,v] of Object.entries(b||{}))if(v&&(!o[k]||(v.t||0)>=(o[k].t||0)))o[k]=v;return o}
+let rvSyncT=null;
+function rvSync(){clearTimeout(rvSyncT);rvSyncT=null;if(S.token)write("meta/review",{items:RVS,t:Date.now()})}
+const rvLater=()=>{if(!S.token)return;clearTimeout(rvSyncT);rvSyncT=setTimeout(rvSync,15000)};
+function rvAbsorb(items){const mine=RVS;RVS=rvMerge(mine,items);try{localStorage.setItem(RVK,JSON.stringify(RVS))}catch(e){}
+  if(Object.entries(mine).some(([k,v])=>!items[k]||(v.t||0)>(items[k].t||0)))rvLater()} /* this device has answers the others have not seen yet */
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&rvSyncT)rvSync()});
+const rvSaveS=()=>{try{localStorage.setItem(RVK,JSON.stringify(RVS))}catch(e){}rvLater()};
 let rvo={kind:"word",theme:null,sub:null,mode:"card",n:20};
 try{Object.assign(rvo,JSON.parse(localStorage.getItem(RVK+"-opt")||"{}"))}catch(e){}
 const rvSaveO=()=>{try{localStorage.setItem(RVK+"-opt",JSON.stringify(rvo))}catch(e){}};
@@ -760,7 +770,7 @@ function rvGrade(ok){const it=RV.cur,now=Date.now(),s=RVS[it.k]||{b:0,d:0,n:0};
   const firstTry=!(it.k in RV.first);if(firstTry)RV.first[it.k]=ok;
   if(ok){s.b=firstTry?Math.min(5,(s.b||0)+1):1;s.d=now+GAP[s.b]*DAY;RV.okN++}
   else{s.b=0;s.d=now;s.n=(s.n||0)+1;RV.queue.splice(Math.min(RV.queue.length,3+Math.floor(Math.random()*2)),0,it)}
-  RVS[it.k]=s;rvSaveS()}
+  s.t=now;RVS[it.k]=s;rvSaveS()}
 
 const rvKo=(it,big)=>`<div class="rvq${it.p?" rvph":""}"${sa(it.ko,it.aud)}>${esc(it.ko)}${it.p?yo(it.p):""}</div>`;
 const rvMeta=it=>`<div class="rvrow">${it.pr?`<span class="rvpr">[${esc(it.pr)}]</span>`:""}${it.pos?`<span class="pos">${esc(it.pos)}</span>`:""}${it.from?`<span class="rvhint">出自 ${esc(it.from)}</span>`:""}</div>`;
@@ -784,7 +794,7 @@ function rvEnd(){const ids=Object.keys(RV.first),miss=ids.filter(k=>!RV.first[k]
   return `<div class="rvend"><h2>這一輪完成了 🎉</h2><p class="rvinfo">一次就記住 ${okN} 個${miss.length?`，再看幾次才記住 ${miss.length} 個`:""}。${miss.length?"沒記住的下次會先出現。":""}</p>
   ${miss.length?`<div class="rvlab">這次沒馬上記住的</div><div class="list">${miss.map(k=>byK.get(k)).filter(Boolean).map(it=>`<div class="rvmiss"><b${sa(it.ko,it.aud)}>${esc(it.ko)}</b><span>${esc(it.zh)}</span>${say(it.ko,it.aud)}</div>`).join("")}</div>`:""}
   <div class="rvbtns">${miss.length?`<button class="ok" type="button" data-rvagain="1">再複習沒記住的 ${miss.length} 個</button>`:""}<button class="${miss.length?"again":"ok"}" type="button" data-rvgo="1">再來一輪</button><button class="again" type="button" data-rvquit="1">回到設定</button></div></div>`}
-function rvDraw(){if(!RV){rvSetup();return}rv.innerHTML=RV.cur?rvCard():rvEnd()}
+function rvDraw(){if(!RV){rvSetup();return}if(!RV.cur&&rvSyncT)rvSync();rv.innerHTML=RV.cur?rvCard():rvEnd()}
 
 rv.addEventListener("click",e=>{const t=e.target,b=t.closest("button");
   if(b&&b.dataset.rvkind){rvo.kind=b.dataset.rvkind;rvSaveO();rvSetup();return}
@@ -794,7 +804,7 @@ rv.addEventListener("click",e=>{const t=e.target,b=t.closest("button");
   if(b&&b.dataset.rvn!=null){rvo.n=+b.dataset.rvn;rvSaveO();rvSetup();return}
   if(b&&b.dataset.rvgo){const items=rvItems(rvo);rvStart(rvPick(items,rvo.n));return}
   if(b&&b.dataset.rvagain){const miss=Object.keys(RV.first).filter(k=>!RV.first[k]),byK=new Map(RV.pool.concat(RV.all).map(x=>[x.k,x]));rvStart(shuf(miss.map(k=>byK.get(k)).filter(Boolean)));return}
-  if(b&&b.dataset.rvquit){RV=null;rvSetup();scrollTo(0,0);return}
+  if(b&&b.dataset.rvquit){if(rvSyncT)rvSync();RV=null;rvSetup();scrollTo(0,0);return}
   if(!RV||!RV.cur)return;
   const flip=()=>{RV.flip=true;rvDraw();if(RV.mode==="zk")play(RV.cur.ko,RV.cur.aud)};
   if(b&&b.dataset.rvflip){flip();return}
