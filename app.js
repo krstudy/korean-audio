@@ -708,9 +708,10 @@ function rvAbsorb(items){const mine=RVS;RVS=rvMerge(mine,items);try{localStorage
   if(Object.entries(mine).some(([k,v])=>!items[k]||(v.t||0)>(items[k].t||0)))rvLater()} /* this device has answers the others have not seen yet */
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&rvSyncT)rvSync()});
 const rvSaveS=()=>{try{localStorage.setItem(RVK,JSON.stringify(RVS))}catch(e){}rvLater()};
-let rvo={kinds:["word"],theme:null,sub:null,mode:"card",n:20};
+let rvo={kinds:["word"],sc:{},mode:"card",n:20}; /* sc = range: {<theme key>: [subcategories]}, [] = whole theme, {} = everything */
 try{const o=JSON.parse(localStorage.getItem(RVK+"-opt")||"{}");if(o.kind&&!o.kinds)o.kinds=[o.kind];delete o.kind;Object.assign(rvo,o)}catch(e){}
 if(!Array.isArray(rvo.kinds)||!rvo.kinds.length)rvo.kinds=["word"];
+if(!rvo.sc||typeof rvo.sc!=="object"){rvo.sc={}}if(rvo.theme){rvo.sc={[rvo.theme]:rvo.sub?[rvo.sub]:[]}}delete rvo.theme;delete rvo.sub;
 const rvSaveO=()=>{try{localStorage.setItem(RVK+"-opt",JSON.stringify(rvo))}catch(e){}};
 let RV=null;
 const rv=document.getElementById("rv");
@@ -724,18 +725,23 @@ document.querySelector(".sect").addEventListener("click",e=>{const b=e.target.cl
 
 /* a fill-in-the-blank needs an example whose highlighted part (hl) really appears in the sentence */
 const rvCz=e=>{if(!e||!e.ko)return null;const h=(e.hl||[]).filter(x=>x&&e.ko.includes(x)).sort((a,b)=>b.length-a.length)[0];return h?{ko:e.ko,zh:e.zh||"",hl:e.hl,gap:h,aud:e.audio||null}:null};
-function rvTheme(o){return o.theme?THEMES.find(t=>t.key===o.theme&&(t.words.length||!t.virtual))||null:null}
-function rvItems(o,kinds){const th=rvTheme(o),tk=th?th.key:null;let ws=th?th.words:WORDS;kinds=kinds||o.kinds;
-  if(th&&o.sub){const subs=th.subs;ws=ws.filter(w=>o.sub==="未分類"?!subs.includes(subOf(w,tk)):subOf(w,tk)===o.sub)}
+const rvTh=k=>THEMES.find(t=>t.key===k&&(t.words.length||!t.virtual))||null;
+const rvSubs=th=>th.subs.length?[...th.subs,...(th.words.some(w=>!th.subs.includes(subOf(w,th.key)))?["未分類"]:[])]:[];
+const rvInSub=(th,w,subs)=>!subs.length||subs.some(s=>s==="未分類"?!th.subs.includes(subOf(w,th.key)):subOf(w,th.key)===s);
+/* every word in the range, with the themes it was picked through (null = all themes: every meaning counts) */
+function rvWords(sc){const ks=Object.keys(sc||{}).filter(rvTh);if(!ks.length)return WORDS.map(w=>[w,null]);
+  const m=new Map();ks.forEach(k=>{const th=rvTh(k);th.words.forEach(w=>{if(rvInSub(th,w,sc[k]||[])){if(!m.has(w))m.set(w,[]);m.get(w).push(k)}})});return [...m]}
+function rvItems(o,kinds){kinds=kinds||o.kinds;
   const out=[],seenS=new Set();
-  const wordExs=w=>{const ms=tk?w.meanings.filter(m=>inT(m,tk)):[];const mm=ms.length?ms:w.meanings;const ids=new Set(mm.flatMap(m=>m.example_ids));
-    const linked=new Set(w.meanings.flatMap(m=>m.example_ids));return {mm,exs:w.examples.filter(e=>e.ko&&(ids.has(e.id)||!linked.has(e.id)))}};
-  const phs=w=>(tk?themePhrases(w,tk):w.phrases).filter(p=>p.phrase);
-  ws.forEach(w=>{const {mm,exs}=wordExs(w);
+  rvWords(o.sc).forEach(([w,tks])=>{
+  const ms=tks?w.meanings.filter(m=>tks.some(tk=>inT(m,tk))):[],mm=ms.length?ms:w.meanings,ids=new Set(mm.flatMap(m=>m.example_ids)),linked=new Set(w.meanings.flatMap(m=>m.example_ids));
+  const exs=w.examples.filter(e=>e.ko&&(ids.has(e.id)||!linked.has(e.id)));
+  const phl=(tks?[...new Set(tks.flatMap(tk=>themePhrases(w,tk)))]:w.phrases).filter(p=>p.phrase);
+
     if(kinds.includes("word"))out.push({k:"w:"+w.id,w,ko:w.word,aud:w.audio||null,zh:mm.map(m=>m.zh).filter(Boolean).join("；"),pr:w.pronunciation,pos:w.pos.join("・"),
       ex:exs[0]||w.examples.find(e=>e.ko),cz:exs.map(rvCz).filter(Boolean)});
-    if(kinds.includes("phrase"))phs(w).forEach(p=>out.push({k:"p:"+w.id+":"+p.id,w,p,ko:yoFull(p),aud:pAud(p),zh:p.zh||"",from:w.word,ex:p.examples.find(e=>e.ko),cz:p.examples.map(rvCz).filter(Boolean)}));
-    if(kinds.includes("sent"))[...exs,...phs(w).flatMap(p=>p.examples)].forEach((e,i)=>{if(!e||!e.ko||!e.zh||seenS.has(e.ko))return;seenS.add(e.ko);
+    if(kinds.includes("phrase"))phl.forEach(p=>out.push({k:"p:"+w.id+":"+p.id,w,p,ko:yoFull(p),aud:pAud(p),zh:p.zh||"",from:w.word,ex:p.examples.find(e=>e.ko),cz:p.examples.map(rvCz).filter(Boolean)}));
+    if(kinds.includes("sent"))[...exs,...phl.flatMap(p=>p.examples)].forEach((e,i)=>{if(!e||!e.ko||!e.zh||seenS.has(e.ko))return;seenS.add(e.ko);
       out.push({k:"s:"+w.id+":"+(e.id||i),w,s:1,ko:e.ko,hl:e.hl,aud:e.audio||null,zh:e.zh,from:w.word,cz:[rvCz(e)].filter(Boolean)})})});
   const seen=new Set();return out.filter(it=>{if(!it.ko||!it.zh||seen.has(it.k))return false;seen.add(it.k);return rvCan(it,o.mode)})}
 function rvCan(it,m){return m==="listen"?!!it.aud:m==="fill"?it.cz.length>0:true} /* listening needs a real recording (grammar patterns have none on purpose) */
@@ -746,22 +752,21 @@ function rvPick(items,n){const now=Date.now();
   const sc=it=>{const s=RVS[it.k],r=Math.random()*.5;if(!s)return 2+r;if(s.d<=now)return(s.b?1:0)+r;return 3+(s.d-now)/(31*DAY)};
   return shuf(items.map(it=>[it,sc(it)]).sort((a,b)=>a[1]-b[1]).slice(0,n||items.length).map(x=>x[0]))}
 
-function rvSetup(){const o=rvo;if(o.theme&&!rvTheme(o)){o.theme=null;o.sub=null}
-  const th=rvTheme(o),cnt=(x,k)=>rvItems({...o,...x},k).length;
-  const subs=th&&th.subs.length?[null,...th.subs,...(th.words.some(w=>!th.subs.includes(subOf(w,th.key)))?["未分類"]:[])]:[];
-  if(o.sub&&!subs.includes(o.sub))o.sub=null;
+function rvSetup(){const o=rvo;
+  for(const k of Object.keys(o.sc)){const th=rvTh(k);if(!th)delete o.sc[k];else{const ok=rvSubs(th);o.sc[k]=(o.sc[k]||[]).filter(s=>ok.includes(s))}}
+  const cnt=(x,k)=>rvItems({...o,...x},k).length,sel=Object.keys(o.sc);
   const items=rvItems(o),s=rvStat(items),kn=o.kinds.map(k=>RVKINDS.find(x=>x[0]===k)[1]).join("、");
   const cards=THEMES.filter(t=>!t.virtual||t.words.length);
   rv.innerHTML=`<div class="rvbox"><div class="rvlab">複習什麼（可以複選）</div><div class="rvchips">${RVKINDS.map(([k,n])=>`<button class="tchip" type="button" data-rvkind="${k}" aria-pressed="${o.kinds.includes(k)}">${o.kinds.includes(k)?"✓ ":""}${n}<small>${cnt({},[k])}</small></button>`).join("")}</div></div>
-  <div class="rvbox"><div class="rvlab">範圍</div><div class="rvchips"><button class="tchip" type="button" data-rvth="" aria-pressed="${!th}">全部<small>${cnt({theme:null,sub:null})}</small></button>${cards.map(t=>`<button class="tchip" type="button" data-rvth="${esc(t.key)}" aria-pressed="${!!th&&th.key===t.key}">${esc(t.name)}<small>${cnt({theme:t.key,sub:null})}</small></button>`).join("")}</div>
-    ${subs.length?`<div class="rvchips subs">${subs.map(x=>`<button class="tchip" type="button" data-rvsub="${esc(x??"")}" aria-pressed="${o.sub===x}">${esc(x??"整個主題")}<small>${cnt({sub:x})}</small></button>`).join("")}</div>`:""}</div>
+  <div class="rvbox"><div class="rvlab">範圍（主題和小分類都可以複選）</div><div class="rvchips"><button class="tchip" type="button" data-rvth="" aria-pressed="${!sel.length}">${sel.length?"":"✓ "}全部<small>${cnt({sc:{}})}</small></button>${cards.map(t=>{const on=sel.includes(t.key);return `<button class="tchip" type="button" data-rvth="${esc(t.key)}" aria-pressed="${on}">${on?"✓ ":""}${esc(t.name)}<small>${cnt({sc:{[t.key]:[]}})}</small></button>`}).join("")}</div>
+    ${sel.map(k=>{const th=rvTh(k),subs=rvSubs(th),cur=o.sc[k];return subs.length?`<div class="rvchips subs"><span class="rvthn">${esc(th.name)}</span><button class="tchip" type="button" data-rvsub="" data-rvt="${esc(k)}" aria-pressed="${!cur.length}">整個主題</button>${subs.map(x=>`<button class="tchip" type="button" data-rvsub="${esc(x)}" data-rvt="${esc(k)}" aria-pressed="${cur.includes(x)}">${cur.includes(x)?"✓ ":""}${esc(x)}<small>${cnt({sc:{[k]:[x]}})}</small></button>`).join("")}</div>`:""}).join("")}</div>
   <div class="rvbox"><div class="rvlab">方式</div><div class="rvmodes">${RVMODES.map(([k,ic,n,d])=>`<button class="rvm" type="button" data-rvmode="${k}" aria-pressed="${o.mode===k}"><span class="ic" aria-hidden="true">${ic}</span><b>${n}</b><small>${d}</small></button>`).join("")}</div></div>
   <div class="rvbox"><div class="rvlab">一次幾題</div><div class="seg">${[10,20,30,0].map(n=>`<button type="button" data-rvn="${n}" aria-pressed="${o.n===n}">${n||"全部"}</button>`).join("")}</div></div>
   ${items.length?`<p class="rvinfo">這個範圍有 ${items.length} 題（${esc(kn)}${o.mode==="listen"?"，有語音的":o.mode==="fill"?"，有例句可以挖空的":""}）：${s.due?`${s.due} 題該複習了${s.miss?`（其中 ${s.miss} 題上次沒記住）`:""}、`:""}${s.nw} 題還沒複習過。${s.due?"會先出沒記住的和該複習的。":""}</p>
   <button class="aigo rvgo" type="button" data-rvgo="1">開始複習</button>`:`<p class="rvempty">這個範圍沒有可以這樣複習的${esc(kn)}</p>`}`}
 
 function rvStart(items){if(!items.length)return;
-  const pool=rvItems({...rvo,mode:"card"}),all=rvItems({...rvo,theme:null,sub:null,mode:"card"},["word","phrase","sent"]);
+  const pool=rvItems({...rvo,mode:"card"}),all=rvItems({...rvo,sc:{},mode:"card"},["word","phrase","sent"]);
   RV={mode:rvo.mode,queue:items.slice(),total:items.length,first:{},okN:0,pool,all,cur:null,flip:false,pick:null};
   rvNext()}
 /* no sound plays by itself: every recording starts only when its button or the Korean text is tapped */
@@ -822,8 +827,8 @@ function rvDraw(){if(!RV){rvSetup();return}if(!RV.cur&&rvSyncT)rvSync();rv.inner
 rv.addEventListener("click",e=>{const t=e.target,b=t.closest("button");
   if(b&&b.dataset.rvkind){const k=b.dataset.rvkind,on=rvo.kinds.includes(k);if(on&&rvo.kinds.length===1){toast("至少要選一種");return}
     rvo.kinds=on?rvo.kinds.filter(x=>x!==k):RVKINDS.map(x=>x[0]).filter(x=>x===k||rvo.kinds.includes(x));rvSaveO();rvSetup();return}
-  if(b&&b.dataset.rvth!=null){rvo.theme=b.dataset.rvth||null;rvo.sub=null;rvSaveO();rvSetup();return}
-  if(b&&b.dataset.rvsub!=null){rvo.sub=b.dataset.rvsub||null;rvSaveO();rvSetup();return}
+  if(b&&b.dataset.rvth!=null){const k=b.dataset.rvth;if(!k)rvo.sc={};else if(k in rvo.sc)delete rvo.sc[k];else rvo.sc[k]=[];rvSaveO();rvSetup();return}
+  if(b&&b.dataset.rvsub!=null){const k=b.dataset.rvt,x=b.dataset.rvsub,cur=rvo.sc[k]||[];rvo.sc[k]=!x?[]:cur.includes(x)?cur.filter(s=>s!==x):[...cur,x];rvSaveO();rvSetup();return}
   if(b&&b.dataset.rvmode){rvo.mode=b.dataset.rvmode;rvSaveO();rvSetup();return}
   if(b&&b.dataset.rvn!=null){rvo.n=+b.dataset.rvn;rvSaveO();rvSetup();return}
   if(b&&b.dataset.rvgo){const items=rvItems(rvo);rvStart(rvPick(items,rvo.n));return}
