@@ -278,7 +278,7 @@ const exFields=(p,aud)=>`<div class="grid">${fi(p+".ko","韓文例句",{ko:1,wid
 function wordForm(){
   const w=D;let h="";
   if(EDNEW)h+=`<div class="gen"><span class="hint">只填單字（主題也可以先選）就可以儲存。意思、例句、片語和語音，之後在專案裡跟 Claude 說「幫我補 ${esc(w.word||"這個字")}」就會補好。</span></div>`;
-  h+=sec("基本資料",null,`<div class="grid">${fi("word","單字",{ko:1,aud:"audio"})}${fi("pronunciation","發音（跟拼寫一樣就留空）",{ko:1,nul:1,ph:"例：[먹따]"})}${fi("pos","詞性（用、分開）",{list:1,ph:"名詞、動詞、形容詞…"})}${fi("hanja","漢字",{nul:1})}${fi("origin_type","來源",{ph:"固有語／漢字詞／外來語"})}${fi("level","程度",{ph:"TOPIK I（初級）"})}</div>`,true);
+  h+=sec("基本資料",null,`<div class="grid">${fi("word","單字",{ko:1,aud:"audio"})}${fi("pronunciation","發音（跟拼寫一樣就留空）",{ko:1,nul:1,ph:"例：[먹따]"})}${fi("pos","詞性（用、分開）",{list:1,ph:"名詞、動詞、形容詞…"})}${fi("hanja","漢字／外來語原文",{nul:1})}${fi("origin_type","來源",{ph:"固有語／漢字詞／外來語"})}${fi("level","程度",{ph:"TOPIK I（初級）"})}</div>`,true);
   h+=sec("意思和主題",w.meanings.length,w.meanings.map((m,i)=>`<div class="card"><div class="ch">意思 ${i+1}${xb("meanings."+i,"這個意思")}</div>${fi(`meanings.${i}.zh`,"中文意思",{wide:1})}
     <div class="fi"><span>放在哪個主題／小分類（可以放好幾個）</span>${m.topics.map((t,j)=>`<div class="trow"><select class="sel" data-topic="${i}.${j}" data-f="theme">${themeOpts(t.theme)}</select><select class="sel" data-topic="${i}.${j}" data-f="sub"${t.theme?"":" disabled"}>${subOpts(t.theme,t.sub)}</select>${xb(`meanings.${i}.topics.${j}`,"這個主題")}</div>`).join("")}
     <button class="add" type="button" data-add="topic" data-i="${i}">＋ 再放到一個主題</button></div></div>`).join("")+`<button class="add" type="button" data-add="meaning">＋ 新增意思</button>`,true);
@@ -365,7 +365,7 @@ async function autoFill(){
 - 所有中文用繁體中文（台灣用語）。
 - 列舉好幾個韓文（例如說明裡舉例）時用「, 」分開，不要用中文頓號「、」；中文之間才用「、」。
 - pronunciation：實際發音（韓文，例如 "[먹따]"），跟拼寫一樣就填 null。不要羅馬拼音，不要解釋發音。
-- origin_type 填 固有語／漢字詞／外來語；漢字詞的 hanja 填漢字，其他填 null；level 填 TOPIK I（初級）或 TOPIK II（中級）或 TOPIK II（高級）。
+- origin_type 填 固有語／漢字詞／外來語；漢字詞的 hanja 填漢字，外來語的 hanja 填原文（例如 "knife"，非英文就加語言，例如 "tabaco（葡萄牙語）"），固有語填 null；level 填 TOPIK I（初級）或 TOPIK II（中級）或 TOPIK II（高級）。
 - meanings：常用意思 1–3 個，每個有 zh、example_ids、phrase_ids（引用下面 examples 和 phrases 的 id）。不要 topics 欄位。
 - examples：3 句自然、常用的例句，用 요 形（해요體），id 為 ex1、ex2、ex3。hl 是句子裡要標紅的單字變化後的樣子（必須是句子裡原樣出現的字串）。note 只在需要特別說明時填。
 - phrases：3 個實用片語或搭配，id 為 ph1、ph2、ph3，片語用原形（例如 "불을 끄다"），固定說法照原樣。yo 填片語最後動詞或形容詞的 요 形（例如 "불을 끄다" 填 "꺼요"），只要片語是原形（-다 結尾）就一定要填，相似、相反片語也一樣；固定說法留空。explanation 用一兩句說明。每個片語 1 句例句（id 為 ph1-ex1 這種格式，hl 是片語在句中的樣子）。similar、opposite 各 0–1 個，各附 1 句例句（id 為 ph1-sim1、ph1-opp1），沒有適合的就空陣列。
