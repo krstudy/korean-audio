@@ -135,6 +135,9 @@ details.fm.sm>summary{font-size:.8rem;font-weight:500}
 .sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 .sheet-in{max-width:760px;margin:0 auto}
+#swback{position:fixed;left:0;top:50%;z-index:60;width:40px;height:40px;margin:-20px 0 0 -44px;border-radius:50%;background:var(--surface);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.12);display:grid;place-items:center;color:var(--muted);pointer-events:none;opacity:0}
+#swback svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#swback.go{color:var(--surface);background:var(--accent);border-color:var(--accent)}
 .shead{position:sticky;top:0;z-index:2;background:var(--bg);padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:8px;display:grid;gap:10px}
 .srow{display:flex;align-items:center;gap:10px}
 .back{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px 6px 8px;color:var(--accent);font-weight:700}

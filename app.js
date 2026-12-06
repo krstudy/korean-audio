@@ -140,7 +140,7 @@ function posTabs(pool){const P=document.getElementById("pos");P.hidden=false;con
   P.innerHTML=[null,...POS0,...extra].map(p=>`<button type="button" data-p="${esc(p??"")}" aria-pressed="${st.pos===p}">${esc(p??"全部")}<small>${pool.filter(w=>!p||w.pos.includes(p)).length}</small></button>`).join("")}
 function kTabs(pool){const K=document.getElementById("kf");K.hidden=false;
   K.innerHTML=[[null,"全部"],["u","還不會"],["k","會了"]].map(([k,n])=>`<button type="button" data-k="${k??""}" aria-pressed="${st.kf===k}">${n}<small>${pool.filter(w=>!k||(k==="k"?isK(w):!isK(w))).length}</small></button>`).join("")}
-function draw(){const p0=st.pos,ph=st.view==="phrase";if(ph)st.pos=null;try{draw0()}finally{st.pos=p0}if(ph)document.getElementById("pos").hidden=true}
+function draw(){const p0=st.pos,ph=st.view==="phrase";if(ph)st.pos=null;try{draw0()}finally{st.pos=p0}if(ph)document.getElementById("pos").hidden=true;syncHist()}
 function draw0(){
   const q=st.q.trim(), T=document.getElementById("themes"), out=document.getElementById("out");
   st.visible=[];
@@ -179,7 +179,7 @@ function draw0(){
   orgBar();
 }
 const sheet=document.getElementById("sheet");
-function openWord(tk,id,ph){st.cur=[tk,id];st.tab=ph?"ph":"mean";renderSheet();sheet.hidden=false;document.body.classList.add("locked");sheet.scrollTop=0;
+function openWord(tk,id,ph){st.cur=[tk,id];st.tab=ph?"ph":"mean";renderSheet();sheet.hidden=false;document.body.classList.add("locked");sheet.scrollTop=0;syncHist();
   if(ph){const el=document.getElementById("ph-"+ph);if(el){el.classList.add("focus");const top=el.getBoundingClientRect().top-document.querySelector(".shead").getBoundingClientRect().bottom-8;sheet.scrollTop+=top}}}
 function renderSheet(){
   const [tk,id]=st.cur, w=WORDS.find(x=>x.id===id);if(!w){closeSheet();return}
@@ -192,7 +192,7 @@ function renderSheet(){
   const i=st.visible.findIndex(v=>v[0]===tk&&v[1]===id);
   document.getElementById("prev").disabled=i<=0; document.getElementById("next").disabled=i<0||i>=st.visible.length-1;
 }
-function closeSheet(){sheet.hidden=true;document.body.classList.remove("locked")}
+function closeSheet(){sheet.hidden=true;document.body.classList.remove("locked");syncHist()}
 document.getElementById("back").onclick=closeSheet;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!ed.hidden)return;if(!sheet.hidden)closeSheet()}});
 document.getElementById("tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(!b)return;st.tab=b.dataset.tab;renderSheet();sheet.scrollTop=0};
@@ -721,7 +721,7 @@ const RVMODES=[["card","🃏","韓→中","看韓文想中文意思，再翻面�
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function setSect(s){const on=s==="rv";document.body.classList.toggle("rvmode",on);rv.hidden=!on;
   document.querySelectorAll(".sect [data-sect]").forEach(b=>{if(b.dataset.sect===s)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
-  if(on){closeSheet();rvDraw()}scrollTo(0,0)}
+  if(on){closeSheet();rvDraw()}scrollTo(0,0);syncHist()}
 document.querySelector(".sect").addEventListener("click",e=>{const b=e.target.closest("[data-sect]");if(b&&!b.disabled)setSect(b.dataset.sect)});
 
 /* a fill-in-the-blank needs an example whose highlighted part (hl) really appears in the sentence */
@@ -850,3 +850,34 @@ const rvTight=s=>rvNorm(s).replace(/ /g,"");
 const g0=q=>[...q.gap.replace(/\s/g,"")].length;
 rv.addEventListener("submit",e=>{e.preventDefault();if(!RV||!RV.cur||!TY(RV.qm)||RV.pick!=null)return;const v=document.getElementById("rvin").value.trim();if(!v)return;
   RV.pick=v;RV.pend=[RV.q.gap,...(RV.q.alts||[])].some(a=>rvNorm(v)===rvNorm(a));RV.spc=!RV.pend&&[RV.q.gap,...(RV.q.alts||[])].some(a=>rvTight(v)===rvTight(a));if(RV.pend)RV.pick=RV.q.gap;rvDraw()});
+/* 返回 by swiping from the left edge of the screen; the browser/phone back gesture (history) does the same */
+var HSKIP=0,HPOP=0;
+const krSt=()=>!!(history.state&&history.state.kr);
+function modalOpen(){return document.body.classList.contains("prview")||[...document.querySelectorAll('[aria-modal="true"]')].some(m=>m.id!=="sheet"&&!m.hidden)||(typeof menu!=="undefined"&&!menu.hidden)}
+function canBack(){return !document.body.classList.contains("rvmode")&&(!sheet.hidden||!!RET||!!st.q.trim()||!!st.theme)}
+function navBack(){if(modalOpen()||document.body.classList.contains("rvmode"))return false;
+  if(!sheet.hidden){closeSheet();return true}
+  if(st.q.trim()){st.q="";document.getElementById("q").value="";draw();scrollTo(0,0);return true}
+  if(RET&&st.theme){goBack();return true}
+  if(st.theme){RET=null;st.theme=null;st.sub=null;st.pos=null;st.kf=null;st.org=false;draw();scrollTo(0,0);return true}
+  return false}
+function syncHist(){try{if(HSKIP)return;const want=canBack();
+  if(want&&!krSt())history.pushState({kr:1},"");else if(!want&&krSt()){HSKIP=1;history.back()}}catch(e){}}
+addEventListener("popstate",()=>{if(HSKIP){HSKIP=0;syncHist();return}
+  if(!krSt()){HPOP=Date.now();navBack()}syncHist()});
+syncHist();
+(()=>{const EDGE=32,GO=70;let t=null;
+  const ind=document.createElement("div");ind.id="swback";ind.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';document.body.appendChild(ind);
+  const reset=anim=>{ind.style.transition=anim?"transform .2s,opacity .2s":"none";ind.style.transform="";ind.style.opacity="";ind.classList.remove("go");
+    if(t&&t.sh){sheet.style.transition=anim?"transform .2s":"none";sheet.style.transform=""}};
+  addEventListener("touchstart",e=>{t=null;if(e.touches.length!==1)return;const p=e.touches[0];
+    if(p.clientX>EDGE||!canBack()||modalOpen())return;t={x:p.clientX,y:p.clientY,dx:0,on:false,sh:!sheet.hidden}},{passive:true});
+  addEventListener("touchmove",e=>{if(!t)return;const p=e.touches[0],dx=p.clientX-t.x,dy=p.clientY-t.y;
+    if(!t.on){if(Math.abs(dy)>12&&Math.abs(dy)>dx){t=null;return}if(dx<12)return;t.on=true}
+    e.preventDefault();t.dx=Math.max(0,dx);const k=Math.min(t.dx,GO*1.6);
+    ind.style.transition="none";ind.style.opacity=Math.min(1,t.dx/GO);ind.style.transform=`translateX(${Math.min(k,GO)+8}px)`;ind.classList.toggle("go",t.dx>=GO);
+    if(t.sh){sheet.style.transition="none";sheet.style.transform=`translateX(${t.dx*.5}px)`}},{passive:false});
+  addEventListener("touchend",()=>{if(!t)return;const go=t.on&&t.dx>=GO&&Date.now()-HPOP>800;reset(true);t=null;
+    if(go){navBack();syncHist()}},{passive:true});
+  addEventListener("touchcancel",()=>{if(!t)return;reset(true);t=null},{passive:true});
+})();
