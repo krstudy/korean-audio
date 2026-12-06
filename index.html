@@ -70,6 +70,9 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 .tg{font-size:.76rem;padding:1px 8px;border-radius:6px;background:var(--warm-soft);color:var(--warm)}
 .tg.o{background:none;border:1px solid var(--line);color:var(--muted)}
 .note{color:var(--muted);font-size:.84rem}
+.wchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.wchip{background:#fbf1e1;border:1px solid #efdcbf;border-radius:8px;padding:3px 9px;font-size:.86rem;color:var(--fg)}.wchip b{color:#7a5a2e;margin-right:5px}
+:root[data-theme="dark"] .wchip{background:#2e2a1f;border-color:#4a4230}:root[data-theme="dark"] .wchip b{color:#e8c48a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .wchip{background:#2e2a1f;border-color:#4a4230}:root:not([data-theme="light"]) .wchip b{color:#e8c48a}}
 h3{font-size:.76rem;letter-spacing:.08em;color:var(--muted);margin:18px 0 6px;font-weight:700}
 ol.mean{margin:0;padding-left:1.3em}
 .ex{display:flex;gap:8px;align-items:flex-start;padding:4px 0}

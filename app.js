@@ -79,7 +79,8 @@ document.addEventListener("click",e=>{if(e.target.closest("#ed"))return;const b=
 /* ---------- reading view (same layout as the preview) ---------- */
 function mark(ko,hl){let s=esc(ko);(hl||[]).filter(Boolean).slice().sort((a,b)=>b.length-a.length).forEach(h=>{const e=esc(h);if(e)s=s.split(e).join(`\u0000${e}\u0001`)});
   return s.replace(/\u0000/g,'<span class="hl">').replace(/\u0001/g,'</span>');}
-const ex=e=>`<div class="ex"><div class="t"><div class="k"${sa(e.ko,e.audio)}>${mark(e.ko,e.hl)}</div><div class="z">${esc(e.zh)}</div>${e.note?`<div class="note">${esc(e.note)}</div>`:""}</div>${say(e.ko,e.audio)}</div>`;
+const ex=e=>`<div class="ex"><div class="t"><div class="k"${sa(e.ko,e.audio)}>${mark(e.ko,e.hl)}</div><div class="z">${esc(e.zh)}</div>${e.note?noteH(e.note):""}</div>${say(e.ko,e.audio)}</div>`;
+function noteH(n){const ps=String(n).split("；").map(x=>x.trim()).filter(Boolean);if(ps.length&&ps.every(x=>{const i=x.indexOf("＝");return i>0&&i<20}))return `<div class="wchips">${ps.map(x=>{const i=x.indexOf("＝");return `<span class="wchip"><b>${esc(x.slice(0,i))}</b>${esc(x.slice(i+1))}</span>`}).join("")}</div>`;return `<div class="note">${esc(n)}</div>`}
 /* phrases show the 요 form first, dictionary form of the verb only in brackets: 물을 마셔요（마시다）, and play the 요-form audio (audio_yo). */
 const yo=p=>{if(!p.yo)return "";const n=p.yo.trim().split(/\s+/).length,w=p.phrase.trim().split(/\s+/);return `<span class="yo">（${esc(w.slice(Math.max(0,w.length-n)).join(" "))}）</span>`};
 /* p.yo holds only the conjugated ending ("못 들어요" for "알람을 못 듣다"): swap it in for the same number of words at the end */
