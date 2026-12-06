@@ -851,7 +851,7 @@ const g0=q=>[...q.gap.replace(/\s/g,"")].length;
 rv.addEventListener("submit",e=>{e.preventDefault();if(!RV||!RV.cur||!TY(RV.qm)||RV.pick!=null)return;const v=document.getElementById("rvin").value.trim();if(!v)return;
   RV.pick=v;RV.pend=[RV.q.gap,...(RV.q.alts||[])].some(a=>rvNorm(v)===rvNorm(a));RV.spc=!RV.pend&&[RV.q.gap,...(RV.q.alts||[])].some(a=>rvTight(v)===rvTight(a));if(RV.pend)RV.pick=RV.q.gap;rvDraw()});
 /* 返回 by swiping from the left edge of the screen; the browser/phone back gesture (history) does the same */
-var HSKIP=0,HPOP=0;
+var HSKIP=0,HPOP=0,HSW=0;
 const krSt=()=>!!(history.state&&history.state.kr);
 function modalOpen(){return document.body.classList.contains("prview")||[...document.querySelectorAll('[aria-modal="true"]')].some(m=>m.id!=="sheet"&&!m.hidden)||(typeof menu!=="undefined"&&!menu.hidden)}
 function canBack(){return !document.body.classList.contains("rvmode")&&(!sheet.hidden||!!RET||!!st.q.trim()||!!st.theme)}
@@ -864,7 +864,7 @@ function navBack(){if(modalOpen()||document.body.classList.contains("rvmode"))re
 function syncHist(){try{if(HSKIP)return;const want=canBack();
   if(want&&!krSt())history.pushState({kr:1},"");else if(!want&&krSt()){HSKIP=1;history.back()}}catch(e){}}
 addEventListener("popstate",()=>{if(HSKIP){HSKIP=0;syncHist();return}
-  if(!krSt()){HPOP=Date.now();navBack()}syncHist()});
+  if(!krSt()){HPOP=Date.now();if(Date.now()-HSW>1200)navBack()}syncHist()});
 syncHist();
 (()=>{const EDGE=32,GO=70;let t=null;
   const ind=document.createElement("div");ind.id="swback";ind.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';document.body.appendChild(ind);
@@ -877,7 +877,9 @@ syncHist();
     e.preventDefault();t.dx=Math.max(0,dx);const k=Math.min(t.dx,GO*1.6);
     ind.style.transition="none";ind.style.opacity=Math.min(1,t.dx/GO);ind.style.transform=`translateX(${Math.min(k,GO)+8}px)`;ind.classList.toggle("go",t.dx>=GO);
     if(t.sh){sheet.style.transition="none";sheet.style.transform=`translateX(${t.dx*.5}px)`}},{passive:false});
-  addEventListener("touchend",()=>{if(!t)return;const go=t.on&&t.dx>=GO&&Date.now()-HPOP>800;reset(true);t=null;
-    if(go){navBack();syncHist()}},{passive:true});
+  /* Safari's own edge swipe may fire too (as a history back): wait a moment and skip ours if it did, so one swipe = one step back */
+  const STD=navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
+  addEventListener("touchend",()=>{if(!t)return;const go=t.on&&t.dx>=GO,t0=Date.now();reset(true);t=null;if(!go)return;
+    const run=()=>{if(HPOP>=t0-800)return;HSW=Date.now();navBack();syncHist()};if(STD)run();else setTimeout(run,450)},{passive:true});
   addEventListener("touchcancel",()=>{if(!t)return;reset(true);t=null},{passive:true});
 })();
