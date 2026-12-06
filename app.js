@@ -864,7 +864,7 @@ function navBack(){if(modalOpen()||document.body.classList.contains("rvmode"))re
 function syncHist(){try{if(HSKIP)return;const want=canBack();
   if(want&&!krSt())history.pushState({kr:1},"");else if(!want&&krSt()){HSKIP=1;history.back()}}catch(e){}}
 addEventListener("popstate",()=>{if(HSKIP){HSKIP=0;syncHist();return}
-  if(!krSt()){HPOP=Date.now();if(Date.now()-HSW>1200)navBack()}syncHist()});
+  if(!krSt()){HPOP=Date.now();if(Date.now()-HSW>700)navBack()}syncHist()});
 syncHist();
 (()=>{const EDGE=32,GO=70;let t=null;
   const ind=document.createElement("div");ind.id="swback";ind.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';document.body.appendChild(ind);
