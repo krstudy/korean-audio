@@ -203,6 +203,11 @@ body.locked{overflow:hidden}
 .study .seg{flex:1}
 .homeacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .orgbtn{margin-left:auto}
+.apbtn{margin-left:auto}.apbtn~.orgbtn{margin-left:0}
+.apbtn svg{fill:currentColor;stroke:none}
+.aploop{padding-left:9px;padding-right:10px}
+.apbtn:disabled{opacity:.45}
+.w.playing{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
 .orgbtn[aria-pressed="true"]{background:var(--accent);color:var(--surface);border-color:var(--accent)}
 .orghint{margin:0 0 2px;color:var(--muted);font-size:.82rem}
 .w .ck{flex:none;width:20px;height:20px;border:2px solid var(--line);border-radius:6px;display:grid;place-items:center;background:var(--bg)}

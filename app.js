@@ -64,7 +64,7 @@ function prefetch(root){const q=[...new Set([...root.querySelectorAll("[data-aud
   const next=()=>{const a=q.shift();if(a)fetchAud(a).then(next)};for(let i=0;i<6;i++)next()}
 const SIL="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
 let seq=0;
-function play(t,a){const n=++seq;let u=a&&(ready[a]||inl(a));
+function play(t,a){if(AP.on)apStop();const n=++seq;let u=a&&(ready[a]||inl(a));
   try{player.pause();
     if(u){player.src=u;player.play().catch(()=>speak(t));return}
     if(!a){speak(t);return}
@@ -75,6 +75,46 @@ function speak(t){if(!canSpeak)return;try{speechSynthesis.cancel();const u=new S
   const v=speechSynthesis.getVoices().find(v=>(v.lang||"").startsWith("ko"));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 document.addEventListener("keydown",e=>{const b=e.target.closest&&e.target.closest("[data-say]:not(.say)");if(b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();e.stopPropagation();play(b.dataset.say,b.dataset.audio)}},true);
 document.addEventListener("click",e=>{if(e.target.closest("#ed"))return;const b=e.target.closest("[data-say]");if(b){e.preventDefault();e.stopPropagation();play(b.dataset.say,b.dataset.audio)}},true);
+
+/* ---------- 連續播放 (2026-12-13): play the list on screen top to bottom, word audio in 單字 mode, 요-form audio in 片語 mode, 1.5 s apart.
+   Stops on: tapping 暫停, a speaker, a card, or anything that changes theme/sub/mode/filter/search. ---------- */
+const AP={on:false,loop:false,items:[],i:0,ctx:"",n:0,tm:0,cur:null};
+try{AP.loop=!!JSON.parse(localStorage.getItem(LS+"-ap")||"{}").loop}catch(e){}
+const AP_GAP=1500;
+const apCtx=()=>JSON.stringify([st.theme,st.sub,st.view,st.pos,st.kf,st.q.trim(),st.org]);
+const apIcoPlay='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l12-7z"/></svg>',apIcoPause='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+const apIcoLoop='<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>';
+function apBtnsH(){return `<button class="tbtn apbtn" type="button" data-ap="1" aria-pressed="${AP.on}">${AP.on?apIcoPause+"暫停":apIcoPlay+"連續播放"}</button><button class="tbtn aploop" type="button" data-aploop="1" aria-pressed="${AP.loop}" aria-label="循環播放">${apIcoLoop}循環</button>`}
+function apBtns(){const b=document.querySelector("#themes [data-ap]"),l=document.querySelector("#themes [data-aploop]");
+  if(b){b.setAttribute("aria-pressed",AP.on);b.innerHTML=AP.on?apIcoPause+"暫停":apIcoPlay+"連續播放";b.disabled=!AP.on&&!document.querySelector("#out .w")}
+  if(l)l.setAttribute("aria-pressed",AP.loop)}
+function apMark(scroll){document.querySelectorAll("#out .w.playing").forEach(e=>e.classList.remove("playing"));if(!AP.on||!AP.cur)return;
+  const el=[...document.querySelectorAll("#out .w")].find(e=>e.dataset.k===AP.cur);if(!el)return;el.classList.add("playing");
+  if(scroll){const r=el.getBoundingClientRect();if(r.top<90||r.bottom>innerHeight-70)el.scrollIntoView({block:"center",behavior:"smooth"})}}
+function apStart(){const rows=[...document.querySelectorAll("#out .w")];
+  AP.items=rows.map(r=>{const s=r.querySelector(".say");return s?{k:r.dataset.k,t:s.dataset.say,a:s.dataset.audio||null}:null}).filter(Boolean);
+  if(!AP.items.length)return;
+  seq++;try{player.pause();player.src=SIL;player.play().catch(()=>{})}catch(e){} /* unlock playback inside the tap */
+  if(canSpeak)try{speechSynthesis.cancel()}catch(e){}
+  AP.on=true;AP.i=0;AP.ctx=apCtx();AP.n++;apBtns();prefetch(document.getElementById("out"));apNext()}
+function apStop(){AP.on=false;AP.n++;clearTimeout(AP.tm);AP.cur=null;player.onended=player.onerror=null;try{player.pause()}catch(e){}
+  if(canSpeak)try{speechSynthesis.cancel()}catch(e){}apBtns();apMark()}
+function apNext(){if(!AP.on)return;
+  if(AP.i>=AP.items.length){if(AP.loop)AP.i=0;else{apStop();return}}
+  const it=AP.items[AP.i],n=AP.n;AP.cur=it.k;apMark(true);
+  let fin=false,guard=0;
+  const done=()=>{if(fin||n!==AP.n)return;fin=true;clearTimeout(guard);player.onended=player.onerror=null;AP.i++;AP.tm=setTimeout(apNext,AP_GAP)};
+  const sp=()=>{if(n!==AP.n)return;if(!canSpeak){done();return}
+    try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(it.t);u.lang="ko-KR";u.rate=.9;
+      const v=speechSynthesis.getVoices().find(v=>(v.lang||"").startsWith("ko"));if(v)u.voice=v;u.onend=u.onerror=done;speechSynthesis.speak(u)}catch(e){done();return}
+    clearTimeout(guard);guard=setTimeout(done,8000)};
+  const go=u=>{if(n!==AP.n)return;if(!u){sp();return}
+    player.onended=done;player.onerror=()=>{player.onended=player.onerror=null;sp()};
+    try{player.src=u;player.play().catch(()=>{if(n===AP.n&&!fin){player.onended=player.onerror=null;sp()}})}catch(e){sp();return}
+    clearTimeout(guard);guard=setTimeout(done,20000)};
+  if(!it.a){go(null);return}
+  const u=ready[it.a]||inl(it.a);if(u)go(u);else fetchAud(it.a).then(go)}
+function apAfterDraw(){if(!AP.on){apBtns();return}if(apCtx()!==AP.ctx)apStop();else{apBtns();apMark(false)}}
 
 /* ---------- reading view (same layout as the preview) ---------- */
 function mark(ko,hl){let s=esc(ko);(hl||[]).filter(Boolean).slice().sort((a,b)=>b.length-a.length).forEach(h=>{const e=esc(h);if(e)s=s.split(e).join(`\u0000${e}\u0001`)});
@@ -140,7 +180,7 @@ function posTabs(pool){const P=document.getElementById("pos");P.hidden=false;con
   P.innerHTML=[null,...POS0,...extra].map(p=>`<button type="button" data-p="${esc(p??"")}" aria-pressed="${st.pos===p}">${esc(p??"全部")}<small>${pool.filter(w=>!p||w.pos.includes(p)).length}</small></button>`).join("")}
 function kTabs(pool){const K=document.getElementById("kf");K.hidden=false;
   K.innerHTML=[[null,"全部"],["u","還不會"],["k","會了"]].map(([k,n])=>`<button type="button" data-k="${k??""}" aria-pressed="${st.kf===k}">${n}<small>${pool.filter(w=>!k||(k==="k"?isK(w):!isK(w))).length}</small></button>`).join("")}
-function draw(){const p0=st.pos,ph=st.view==="phrase";if(ph)st.pos=null;try{draw0()}finally{st.pos=p0}if(ph)document.getElementById("pos").hidden=true;syncHist()}
+function draw(){const p0=st.pos,ph=st.view==="phrase";if(ph)st.pos=null;try{draw0()}finally{st.pos=p0}if(ph)document.getElementById("pos").hidden=true;apAfterDraw();syncHist()}
 function draw0(){
   const q=st.q.trim(), T=document.getElementById("themes"), out=document.getElementById("out");
   st.visible=[];
@@ -167,7 +207,7 @@ function draw0(){
   const opts=subs.length?[null,...subs,...(unc?["未分類"]:[])]:[];
   if(st.sub&&!opts.includes(st.sub))st.sub=null;
   const inSub=w=>!st.sub||(st.sub==="未分類"?!subs.includes(subOf(w,th.key)):subOf(w,th.key)===st.sub);
-  T.innerHTML=(RET?`<button class="retbtn" type="button" data-ret="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14l-5-5 5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>回到「${esc(RET.word)}」</button>`:"")+`<button class="crumbback" type="button" data-home="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>主題</button><span class="crumb"><b>${esc(th.name)}</b> <span class="tko">${esc(th.ko)}</span></span><button class="tbtn orgbtn" type="button" data-org="1" aria-pressed="${!!st.org}">${st.org?"完成":"整理"}</button>`+
+  T.innerHTML=(RET?`<button class="retbtn" type="button" data-ret="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14l-5-5 5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>回到「${esc(RET.word)}」</button>`:"")+`<button class="crumbback" type="button" data-home="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>主題</button><span class="crumb"><b>${esc(th.name)}</b> <span class="tko">${esc(th.ko)}</span></span>${st.org?"":apBtnsH()}<button class="tbtn orgbtn" type="button" data-org="1" aria-pressed="${!!st.org}">${st.org?"完成":"整理"}</button>`+
     (opts.length?`<div class="subchips">${opts.map(s=>`<button class="tchip" type="button" data-sub="${esc(s??"")}" aria-pressed="${st.sub===s}">${esc(s??"全部")}<small>${th.words.filter(w=>s===null||(s==="未分類"?!subs.includes(subOf(w,th.key)):subOf(w,th.key)===s)).length}</small></button>`).join("")}</div>`:"");
   const pool=th.words.filter(w=>inSub(w)&&loose(w));posTabs(pool);
   const ws=th.words.filter(w=>inSub(w)&&match(w));
@@ -179,7 +219,7 @@ function draw0(){
   orgBar();
 }
 const sheet=document.getElementById("sheet");
-function openWord(tk,id,ph){st.cur=[tk,id];st.tab=ph?"ph":"mean";renderSheet();sheet.hidden=false;document.body.classList.add("locked");sheet.scrollTop=0;syncHist();
+function openWord(tk,id,ph){if(AP.on)apStop();st.cur=[tk,id];st.tab=ph?"ph":"mean";renderSheet();sheet.hidden=false;document.body.classList.add("locked");sheet.scrollTop=0;syncHist();
   if(ph){const el=document.getElementById("ph-"+ph);if(el){el.classList.add("focus");const top=el.getBoundingClientRect().top-document.querySelector(".shead").getBoundingClientRect().bottom-8;sheet.scrollTop+=top}}}
 function renderSheet(){
   const [tk,id]=st.cur, w=WORDS.find(x=>x.id===id);if(!w){closeSheet();return}
@@ -210,6 +250,8 @@ document.getElementById("sbody").addEventListener("click",e=>{if(!document.body.
 document.getElementById("hidebtn").onclick=e=>{const on=document.body.classList.toggle("hidezh");e.currentTarget.setAttribute("aria-pressed",on);try{localStorage.setItem(LS+"-ui",JSON.stringify({hide:on}))}catch(x){}};
 document.getElementById("hidebtn").setAttribute("aria-pressed",document.body.classList.contains("hidezh"));
 document.getElementById("themes").onclick=e=>{if(e.target.closest("[data-ret]")){goBack();return}
+  if(e.target.closest("[data-ap]")){AP.on?apStop():apStart();return}
+  if(e.target.closest("[data-aploop]")){AP.loop=!AP.loop;try{localStorage.setItem(LS+"-ap",JSON.stringify({loop:AP.loop}))}catch(x){}apBtns();return}
   if(e.target.closest("[data-org]")){st.org=!st.org;st.sel.clear();draw();return}
   const h=e.target.closest("[data-home]");if(h){RET=null;st.theme=null;st.sub=null;st.pos=null;st.kf=null;draw();return}
   const b=e.target.closest("[data-sub]");if(b){st.sub=b.dataset.sub||null;draw()}};
@@ -719,7 +761,7 @@ const rv=document.getElementById("rv");
 const RVKINDS=[["word","單字"],["phrase","片語"],["sent","句子"]];
 const RVMODES=[["card","🃏","韓→中","看韓文想中文意思，再翻面對答案"],["zk","🔁","中翻韓","看中文想韓文怎麼說，再翻面對答案"],["listen","🎧","聽音選意思","聽語音，從四個中文意思裡選一個"],["fill","✏️","填空","例句挖掉一個地方，自己打出該填的韓文"],["type","⌨️","打字（中翻韓）","看中文，自己打出韓文"],["mix","🎲","綜合測驗","每題隨機換成上面五種方式之一"]];
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function setSect(s){const on=s==="rv";document.body.classList.toggle("rvmode",on);rv.hidden=!on;
+function setSect(s){const on=s==="rv";if(on&&AP.on)apStop();document.body.classList.toggle("rvmode",on);rv.hidden=!on;
   document.querySelectorAll(".sect [data-sect]").forEach(b=>{if(b.dataset.sect===s)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   if(on){closeSheet();rvDraw()}scrollTo(0,0);syncHist()}
 document.querySelector(".sect").addEventListener("click",e=>{const b=e.target.closest("[data-sect]");if(b&&!b.disabled)setSect(b.dataset.sect)});
