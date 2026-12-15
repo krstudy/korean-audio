@@ -905,7 +905,9 @@ function navBack(){if(modalOpen()||document.body.classList.contains("rvmode"))re
   if(st.theme){RET=null;st.theme=null;st.sub=null;st.pos=null;st.kf=null;st.org=false;draw();scrollTo(0,0);return true}
   return false}
 /* keep one extra history entry while there is somewhere to go back to (never removed, so a stray back can't leave the site) */
-function syncHist(){try{if(canBack()&&!krSt())history.pushState({kr:1},"")}catch(e){}}
+/* home-screen app: no history entry at all, otherwise iOS adds its own back swipe on top of ours (two steps back, two animations) */
+const HSTD=navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
+function syncHist(){try{if(HSTD)return;if(canBack()&&!krSt())history.pushState({kr:1},"")}catch(e){}}
 addEventListener("popstate",()=>{if(!krSt()){HPOP=Date.now();if(Date.now()-HSW>1000)navBack()}syncHist()});
 syncHist();
 (()=>{let t=null;const out=document.getElementById("out");
@@ -918,13 +920,13 @@ syncHist();
     if(p.clientX>24&&hScroll(e.target))return;
     const sh=!sheet.hidden;t={x:p.clientX,y:p.clientY,t0:Date.now(),dx:0,v:0,lt:Date.now(),lx:p.clientX,on:false,sh,el:sh?sheet:out}},{passive:true});
   addEventListener("touchmove",e=>{if(!t)return;const p=e.touches[0],dx=p.clientX-t.x,dy=p.clientY-t.y;
-    if(!t.on){if(Math.abs(dy)>10&&Math.abs(dy)>dx){t=null;return}if(dx<10)return;t.on=true;if(t.sh)sheet.style.boxShadow="-8px 0 24px rgba(0,0,0,.15)"}
+    if(!t.on){if(Math.abs(dy)>10&&Math.abs(dy)*2>dx){t=null;return}if(dx<16)return;t.on=true;if(t.sh)sheet.style.boxShadow="-8px 0 24px rgba(0,0,0,.15)"}
     e.preventDefault();const now=Date.now();t.v=(p.clientX-t.lx)/Math.max(1,now-t.lt);t.lx=p.clientX;t.lt=now;
     t.dx=Math.max(0,dx);move(t.dx)},{passive:false});
   const end=()=>{if(!t)return;const c=t;t=null;if(!c.on)return;t=c;
-    const go=c.dx>innerWidth*.3||(c.v>.4&&c.dx>40);
+    const go=c.dx>innerWidth*.4||(c.v>.6&&c.dx>90);
     if(!go||HPOP>=c.t0){move(0,true);setTimeout(()=>{if(c.sh)sheet.style.boxShadow=""},220);t=null;return}
-    move(innerWidth,true);
+    HSW=Date.now();move(innerWidth,true);
     setTimeout(()=>{HSW=Date.now();navBack();syncHist();t=c;move(0,false);if(c.sh)sheet.style.boxShadow="";t=null;
       if(!c.sh){out.style.transition="opacity .15s";out.style.opacity="0";requestAnimationFrame(()=>{out.style.opacity=""})}},190)};
   addEventListener("touchend",end,{passive:true});
