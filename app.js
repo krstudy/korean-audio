@@ -833,12 +833,12 @@ function rvGrade(ok){const it=RV.cur,now=Date.now(),s=RVS[it.k]||{b:0,d:0,n:0};
   s.t=now;RVS[it.k]=s;rvSaveS()}
 
 const rvKo=it=>`<div class="rvq${it.p?" rvph":it.s?" rvs":""}"${sa(it.ko,it.aud)}>${it.s?mark(it.ko,it.hl):esc(it.ko)}${it.p?yo(it.p):""}</div>`;
-const rvMeta=it=>`<div class="rvrow">${it.pr?`<span class="rvpr">[${esc(it.pr)}]</span>`:""}${it.pos?`<span class="pos">${esc(it.pos)}</span>`:""}${it.from?`<span class="rvhint">出自 ${esc(it.from)}</span>`:""}</div>`;
+const rvMeta=it=>`<div class="rvrow">${it.pr?`<span class="rvpr">[${esc(String(it.pr).replace(/^\s*\[|\]\s*$/g,""))}]</span>`:""}${it.pos?`<span class="pos">${esc(it.pos)}</span>`:""}${it.from?`<span class="rvhint">出自 ${esc(it.from)}</span>`:""}</div>`;
 const rvEx=it=>it.ex?ex(it.ex):"";
 const rvTag={card:"韓→中",zk:"中翻韓",listen:"聽音選意思",fill:"填空",type:"打字"};
 const TY=m=>m==="fill"||m==="type";
 function rvCard(){const it=RV.cur,m=RV.qm;let face="",foot="";const kindN={w:"單字",p:"片語",s:"句子"}[it.k[0]];
-  if(m==="card"){face=`<div class="rvrow">${rvKo(it)}${say(it.ko,it.aud)}</div>${it.pr?`<div class="rvpr">[${esc(it.pr)}]</div>`:""}`+
+  if(m==="card"){face=`<div class="rvrow">${rvKo(it)}${say(it.ko,it.aud)}</div>${it.pr?`<div class="rvpr">[${esc(String(it.pr).replace(/^\s*\[|\]\s*$/g,""))}]</div>`:""}`+
       (RV.flip?`<div class="rvans"><div class="rvzh">${esc(it.zh)}</div>${it.pos||it.from?rvMeta({...it,pr:null}):""}${rvEx(it)}</div>`:`<div class="rvhint">想想中文意思，點卡片翻面</div>`)}
   else if(m==="zk"){face=`<div class="rvq zhq${it.s?" rvs":""}">${esc(it.zh)}</div>${it.pos?`<div class="rvrow"><span class="pos">${esc(it.pos)}</span></div>`:""}`+
       (RV.flip?`<div class="rvans"><div class="rvrow">${rvKo(it)}${say(it.ko,it.aud)}</div>${it.pr||it.from?rvMeta({...it,pos:null}):""}${rvEx(it)}</div>`:`<div class="rvhint">想想韓文怎麼說，點卡片翻面</div>`)}
