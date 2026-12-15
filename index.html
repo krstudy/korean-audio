@@ -506,6 +506,7 @@ body.hidezh #rv .ex .z{filter:none}
 .rvmiss{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:7px 10px 7px 14px}
 .rvmiss b{font-family:var(--ko);color:var(--head)}.rvmiss span{flex:1;min-width:0;color:var(--muted);font-size:.88rem}
 .rvend .rvbtns{grid-template-columns:1fr}
+.rvundo{display:flex;margin:-4px 0 10px auto;max-width:100%;overflow:hidden;font-size:.8rem;color:var(--warm)}.rvundo svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .rvempty{text-align:center;color:var(--muted);padding:20px 0}
 .rvq.rvs{font-size:1.2rem;font-weight:500;line-height:1.55;text-align:left}
 .rvq.zhq.rvs{font-size:1.1rem}
@@ -595,6 +596,7 @@ body.hidezh #rv .ex .z{filter:none}
 /* Everything on this site is encrypted (AES-GCM, key from the password with PBKDF2): data.enc = words + themes + audio map,
    a/<name> = one mp3 each, edits.enc on the "edits" branch = changes made on the site.
    The GitHub token for saving stays only on the devices where it was pasted (localStorage "kr-tok"), so the password alone gives read-only access.
+   cfg.enc on the "edits" branch holds the token encrypted with the same key (user chose 2026-12-15): pasting it on one device lets every device that knows the password save.
    Each file is 12-byte IV + ciphertext. The key is kept in localStorage, so the password is asked once per device. */
 (async()=>{
 const REPO="krstudy/korean-audio",API="https://api.github.com/repos/"+REPO;
@@ -606,6 +608,7 @@ const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null
 let key=null;
 /* start the slow requests right away instead of one after another */
 const EDITS=API+"/contents/edits.enc?ref=edits",tok0=ls("kr-tok");
+const preCfg=fetch(API+"/contents/cfg.enc?ref=edits",{headers:{Accept:"application/vnd.github+json"},cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
 const pre=fetch(EDITS,{headers:{Accept:"application/vnd.github+json",...(tok0?{Authorization:"Bearer "+tok0}:{})},cache:"no-store"}).catch(()=>null);
 const gunzip=async u8=>new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
 const dec=async u8=>new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:u8.subarray(0,12)},key,u8.subarray(12)));
@@ -650,7 +653,12 @@ const S=window.__S={token,_pre:pre,
   async setToken(t){const r=await fetch(API,{headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+t},cache:"no-store"});
     if(r.status===401)throw new Error("這個權杖不能用，請確認有完整複製");
     if(!r.ok)throw new Error("這個權杖看不到 korean-audio（Repository access 要選 korean-audio）");
-    S.token=t;S.tokBad=false;ls("kr-tok",t)}};
+    S.token=t;S.tokBad=false;ls("kr-tok",t);
+    /* share it: encrypted copy for the other devices */
+    try{const g=await fetch(API+"/contents/cfg.enc?ref=edits",{headers:hdr(),cache:"no-store"});const sha=g.ok?(await g.json()).sha:null;await put("cfg.enc","edits",{tok:t,at:Date.now()},sha);S.shared=true}catch(e){S.shared=false}}};
+/* a device without a token (or with an older one) takes the shared one when it arrives */
+preCfg.then(async j=>{if(!j||!j.content)return;try{const c=JSON.parse(td.decode(await dec(b64d(j.content))));
+  if(c.tok&&c.tok!==S.token){S.token=c.tok;S.tokBad=false;ls("kr-tok",c.tok);dispatchEvent(new Event("kr-token"))}}catch(e){}});
 window.__D=D;
 const sc=document.createElement("script");sc.src="app.js?v="+meta.v;sc.onload=()=>{$("lock").hidden=true};document.body.appendChild(sc);
 })();

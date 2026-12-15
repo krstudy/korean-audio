@@ -513,20 +513,21 @@ async function pullNow(){if(saving)return;
   try{const cur=await S.pull();applyRemote(cur.map);dbState="on"}catch(e){dbState="off"}
   showSync();refreshSafe()}
 pullNow();
+addEventListener("kr-token",()=>{permLabel&&permLabel();showSync();pullNow()});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pullNow()});
 
 /* ---------- edit permission: a GitHub token kept only on this device ---------- */
 const perm=document.getElementById("perm");
 function permLabel(){document.getElementById("permlab").textContent=S.token?"編輯權限（已設定）":"設定編輯權限"}
 permLabel();
-function openPerm(){document.getElementById("permdesc").textContent=S.token?"這台裝置已經可以編輯，修改會同步到每台裝置。權杖過期的話，把新的貼在這裡取代。":"把 GitHub 權杖貼在這裡，這台裝置就可以編輯。權杖只存在這台裝置上，別人就算知道密碼也只能看、不能改。每台想編輯的裝置都要貼一次。";
+function openPerm(){document.getElementById("permdesc").textContent=S.token?"已經可以編輯，修改和複習進度會同步到每台裝置。權杖過期的話，在任何一台裝置把新的貼在這裡，其他裝置也會跟著換。":"把 GitHub 權杖貼在這裡就可以編輯和同步複習進度。只要貼一次：權杖會加密存起來，其他裝置輸入密碼打開網站後也會自動可以用。";
   document.getElementById("permmsg").textContent="";perm.hidden=false;setTimeout(()=>document.getElementById("permtok").focus(),50)}
 document.getElementById("permclose").onclick=()=>{perm.hidden=true};
 perm.addEventListener("click",e=>{if(e.target===perm)perm.hidden=true});
 document.getElementById("permform").addEventListener("submit",async e=>{e.preventDefault();const t=document.getElementById("permtok").value.trim(),msg=document.getElementById("permmsg");
   if(!t){msg.textContent="請先貼上權杖";return}
   msg.textContent="檢查中…";
-  try{await S.setToken(t);msg.textContent="設定好了！";document.getElementById("permtok").value="";permLabel();showSync();setTimeout(()=>{perm.hidden=true},900);pullNow()}
+  try{await S.setToken(t);msg.textContent=S.shared?"設定好了！其他裝置打開網站後也會自動可以編輯、同步。":"設定好了！（分享給其他裝置失敗，其他裝置要各自貼）";document.getElementById("permtok").value="";permLabel();showSync();setTimeout(()=>{perm.hidden=true},S.shared?2200:3000);pullNow()}
   catch(err){msg.textContent=(err&&err.message)||String(err)}});
 function refreshSafe(){rebuild();draw();if(!sheet.hidden&&st.cur)renderSheet();if(typeof RV!=="undefined"&&!RV&&!rv.hidden)rvSetup()}
 
@@ -826,12 +827,19 @@ function rvOpts(it,get,ans,like){const seen=new Set([ans]),out=[ans],kind=it.k[0
     if(like)c=c.map(v=>[v,like(v)+Math.random()]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]); /* fill-in: wrong choices that look like the answer (same ending, similar length) */
     out.push(...c.slice(0,4-out.length));if(out.length>=4)break}
   return shuf(out)}
-function rvGrade(ok){const it=RV.cur,now=Date.now(),s=RVS[it.k]||{b:0,d:0,n:0};
+function rvGrade(ok){const it=RV.cur,now=Date.now();RV.last={it,ok,prev:RVS[it.k]?{...RVS[it.k]}:null,first:RV.first[it.k]};const s=RVS[it.k]||{b:0,d:0,n:0};
   const firstTry=!(it.k in RV.first);if(firstTry)RV.first[it.k]=ok;
   if(ok){s.b=firstTry?Math.min(5,(s.b||0)+1):1;s.d=now+GAP[s.b]*DAY;RV.okN++}
   else{s.b=0;s.d=now;s.n=(s.n||0)+1;RV.queue.splice(Math.min(RV.queue.length,3+Math.floor(Math.random()*2)),0,it)}
   s.t=now;RVS[it.k]=s;rvSaveS()}
 
+/* pressed 記住了 (or got it right) by mistake: put the item back as it was, then count it as missed */
+function rvUndo(){const L=RV&&RV.last;if(!L||!L.ok)return;const it=L.it,cur=RV.cur;
+  if(L.prev)RVS[it.k]={...L.prev};else delete RVS[it.k];
+  if(L.first===undefined)delete RV.first[it.k];else RV.first[it.k]=L.first;
+  RV.okN--;RV.cur=it;rvGrade(false);RV.cur=cur;RV.last=null;toast(`「${it.ko}」改成沒記住了，等一下會再出現`);
+  if(!cur)rvNext();else rvDraw()}
+const rvUndoBtn=()=>RV&&RV.last&&RV.last.ok?`<button class="tbtn rvundo" type="button" data-rvundo="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14l-5-5 5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>上一題「${esc(RV.last.it.ko.length>12?RV.last.it.ko.slice(0,12)+"…":RV.last.it.ko)}」改成沒記住</button>`:"";
 const rvKo=it=>`<div class="rvq${it.p?" rvph":it.s?" rvs":""}"${sa(it.ko,it.aud)}>${it.s?mark(it.ko,it.hl):esc(it.ko)}${it.p?yo(it.p):""}</div>`;
 const rvMeta=it=>`<div class="rvrow">${it.pr?`<span class="rvpr">[${esc(String(it.pr).replace(/^\s*\[|\]\s*$/g,""))}]</span>`:""}${it.pos?`<span class="pos">${esc(it.pos)}</span>`:""}${it.from?`<span class="rvhint">出自 ${esc(it.from)}</span>`:""}</div>`;
 const rvEx=it=>it.ex?ex(it.ex):"";
@@ -858,11 +866,11 @@ function rvCard(){const it=RV.cur,m=RV.qm;let face="",foot="";const kindN={w:"�
       (done?`<button class="aigo rvwide" type="button" data-rvnext="1">${RV.queue.length?"下一題":"看結果"}</button>`:"")}
   if(m==="card"||m==="zk")foot=RV.flip?`<div class="rvbtns"><button class="again" type="button" data-rvgrade="0">再看一次</button><button class="ok" type="button" data-rvgrade="1">記住了</button></div>`:`<button class="aigo rvwide" type="button" data-rvflip="1">翻面看答案</button>`;
   const pct=Math.round(100*RV.okN/RV.total);
-  return `<div class="rvtop"><button class="crumbback" type="button" data-rvquit="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>結束</button><div class="rvprog"><i style="width:${pct}%"></i></div><span class="rvn">${RV.okN} / ${RV.total}</span></div>
+  return `<div class="rvtop"><button class="crumbback" type="button" data-rvquit="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>結束</button><div class="rvprog"><i style="width:${pct}%"></i></div><span class="rvn">${RV.okN} / ${RV.total}</span></div>${rvUndoBtn()}
     <div class="rvcard${(m==="card"||m==="zk")&&!RV.flip?" tap":""}" id="rvcard"><div class="rvkind">${kindN}${RV.mode==="mix"?"・"+rvTag[m]:""}</div>${face}</div>${foot}`}
 function rvEnd(){const ids=Object.keys(RV.first),miss=ids.filter(k=>!RV.first[k]),okN=ids.length-miss.length;
   const byK=new Map(RV.pool.concat(RV.all).map(x=>[x.k,x]));
-  return `<div class="rvend"><h2>這一輪完成了 🎉</h2><p class="rvinfo">一次就記住 ${okN} 題${miss.length?`，再看幾次才記住 ${miss.length} 題`:""}。${miss.length?"沒記住的下次會先出現。":""}</p>
+  return `<div class="rvend">${rvUndoBtn()}<h2>這一輪完成了 🎉</h2><p class="rvinfo">一次就記住 ${okN} 題${miss.length?`，再看幾次才記住 ${miss.length} 題`:""}。${miss.length?"沒記住的下次會先出現。":""}</p>
   ${miss.length?`<div class="rvlab">這次沒馬上記住的</div><div class="list">${miss.map(k=>byK.get(k)).filter(Boolean).map(it=>`<div class="rvmiss"><b${sa(it.ko,it.aud)}>${esc(it.ko)}</b><span>${esc(it.zh)}</span>${say(it.ko,it.aud)}</div>`).join("")}</div>`:""}
   <div class="rvbtns">${miss.length?`<button class="ok" type="button" data-rvagain="1">再複習沒記住的 ${miss.length} 題</button>`:""}<button class="${miss.length?"again":"ok"}" type="button" data-rvgo="1">再來一輪</button><button class="again" type="button" data-rvquit="1">回到設定</button></div></div>`}
 function rvDraw(){if(!RV){rvSetup();return}if(!RV.cur&&rvSyncT)rvSync();rv.innerHTML=RV.cur?rvCard():rvEnd()}
@@ -876,6 +884,7 @@ rv.addEventListener("click",e=>{const t=e.target,b=t.closest("button");
   if(b&&b.dataset.rvn!=null){rvo.n=+b.dataset.rvn;rvSaveO();rvSetup();return}
   if(b&&b.dataset.rvgo){const items=rvItems(rvo);rvStart(rvPick(items,rvo.n));return}
   if(b&&b.dataset.rvagain){const miss=Object.keys(RV.first).filter(k=>!RV.first[k]),byK=new Map(RV.pool.concat(RV.all).map(x=>[x.k,x]));rvStart(shuf(miss.map(k=>byK.get(k)).filter(Boolean)));return}
+  if(b&&b.dataset.rvundo){rvUndo();return}
   if(b&&b.dataset.rvquit){if(rvSyncT)rvSync();RV=null;rvSetup();scrollTo(0,0);return}
   if(!RV||!RV.cur)return;
   const flip=()=>{RV.flip=true;rvDraw()};
