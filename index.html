@@ -608,7 +608,9 @@ const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null
 let key=null;
 /* start the slow requests right away instead of one after another */
 const EDITS=API+"/contents/edits.enc?ref=edits",tok0=ls("kr-tok");
-const preCfg=fetch(API+"/contents/cfg.enc?ref=edits",{headers:{Accept:"application/vnd.github+json"},cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
+/* the API can refuse (rate limit for devices without a token), so fall back to the raw file */
+const rawCfg=()=>fetch("https://raw.githubusercontent.com/"+REPO+"/edits/cfg.enc?t="+Date.now(),{cache:"no-store"}).then(async r=>r.ok?{raw:new Uint8Array(await r.arrayBuffer())}:null).catch(()=>null);
+const preCfg=fetch(API+"/contents/cfg.enc?ref=edits",{headers:{Accept:"application/vnd.github+json"},cache:"no-store"}).then(r=>r.ok?r.json():r.status===404?null:rawCfg()).catch(rawCfg);
 const pre=fetch(EDITS,{headers:{Accept:"application/vnd.github+json",...(tok0?{Authorization:"Bearer "+tok0}:{})},cache:"no-store"}).catch(()=>null);
 const gunzip=async u8=>new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
 const dec=async u8=>new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:u8.subarray(0,12)},key,u8.subarray(12)));
@@ -657,7 +659,7 @@ const S=window.__S={token,_pre:pre,
     /* share it: encrypted copy for the other devices */
     try{const g=await fetch(API+"/contents/cfg.enc?ref=edits",{headers:hdr(),cache:"no-store"});const sha=g.ok?(await g.json()).sha:null;await put("cfg.enc","edits",{tok:t,at:Date.now()},sha);S.shared=true}catch(e){S.shared=false}}};
 /* a device without a token (or with an older one) takes the shared one when it arrives */
-preCfg.then(async j=>{if(!j||!j.content)return;try{const c=JSON.parse(td.decode(await dec(b64d(j.content))));
+preCfg.then(async j=>{if(!j||!(j.content||j.raw))return;try{const c=JSON.parse(td.decode(await dec(j.raw||b64d(j.content))));
   if(c.tok&&c.tok!==S.token){S.token=c.tok;S.tokBad=false;ls("kr-tok",c.tok);dispatchEvent(new Event("kr-token"))}}catch(e){}});
 window.__D=D;
 const sc=document.createElement("script");sc.src="app.js?v="+meta.v;sc.onload=()=>{$("lock").hidden=true};document.body.appendChild(sc);
