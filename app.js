@@ -759,7 +759,7 @@ const rvSaveO=()=>{try{localStorage.setItem(RVK+"-opt",JSON.stringify(rvo))}catc
 let RV=null;
 const rv=document.getElementById("rv");
 const RVKINDS=[["word","單字"],["phrase","片語"],["sent","句子"]];
-const RVMODES=[["card","🃏","韓→中","看韓文想中文意思，再翻面對答案"],["zk","🔁","中翻韓","看中文想韓文怎麼說，再翻面對答案"],["listen","🎧","聽音選意思","聽語音，從四個中文意思裡選一個"],["fill","✏️","填空","例句挖掉一個地方，自己打出該填的韓文"],["type","⌨️","打字（中翻韓）","看中文，自己打出韓文"],["mix","🎲","綜合測驗","每題隨機換成上面五種方式之一"]];
+const RVMODES=[["card","🃏","韓→中","看韓文想中文意思，再翻面對答案"],["zk","🔁","中翻韓","看中文想韓文怎麼說，再翻面對答案"],["listen","🎧","聽寫","聽語音，自己打出聽到的韓文"],["fill","✏️","填空","例句挖掉一個地方，自己打出該填的韓文"],["type","⌨️","打字（中翻韓）","看中文，自己打出韓文"],["mix","🎲","綜合測驗","每題隨機換成上面五種方式之一"]];
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function setSect(s){const on=s==="rv";if(on&&AP.on)apStop();document.body.classList.toggle("rvmode",on);rv.hidden=!on;
   document.querySelectorAll(".sect [data-sect]").forEach(b=>{if(b.dataset.sect===s)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
@@ -815,7 +815,7 @@ function rvStart(items){if(!items.length)return;
 /* no sound plays by itself: every recording starts only when its button or the Korean text is tapped */
 function rvNext(){const it=RV.cur=RV.queue.shift()||null;RV.flip=false;RV.pick=null;RV.opts=null;RV.q=null;
   if(it){const ms=RV.mode==="mix"?["card","zk","listen","fill","type"].filter(m=>rvCan(it,m)):[RV.mode];RV.qm=ms[Math.floor(Math.random()*ms.length)];
-    if(RV.qm==="listen")RV.opts=rvOpts(it,x=>x.zh,it.zh);
+    if(RV.qm==="listen"){RV.q={ko:it.ko,gap:it.ko,alts:[],zh:it.zh,aud:it.aud};RV.hint=0}
     if(RV.qm==="fill"){RV.q=it.cz[Math.floor(Math.random()*it.cz.length)];RV.hint=0}
     if(RV.qm==="type"){RV.q={ko:it.ko,gap:it.ko,alts:[it.p&&it.p.phrase].filter(Boolean),zh:it.zh,aud:it.aud};RV.hint=0}}
   rvDraw();scrollTo(0,0);if(TY(RV.qm)){const i=document.getElementById("rvin");if(i)i.focus({preventScroll:true})}
@@ -835,24 +835,24 @@ function rvGrade(ok){const it=RV.cur,now=Date.now(),s=RVS[it.k]||{b:0,d:0,n:0};
 const rvKo=it=>`<div class="rvq${it.p?" rvph":it.s?" rvs":""}"${sa(it.ko,it.aud)}>${it.s?mark(it.ko,it.hl):esc(it.ko)}${it.p?yo(it.p):""}</div>`;
 const rvMeta=it=>`<div class="rvrow">${it.pr?`<span class="rvpr">[${esc(String(it.pr).replace(/^\s*\[|\]\s*$/g,""))}]</span>`:""}${it.pos?`<span class="pos">${esc(it.pos)}</span>`:""}${it.from?`<span class="rvhint">出自 ${esc(it.from)}</span>`:""}</div>`;
 const rvEx=it=>it.ex?ex(it.ex):"";
-const rvTag={card:"韓→中",zk:"中翻韓",listen:"聽音選意思",fill:"填空",type:"打字"};
-const TY=m=>m==="fill"||m==="type";
+const rvTag={card:"韓→中",zk:"中翻韓",listen:"聽寫",fill:"填空",type:"打字"};
+const TY=m=>m==="fill"||m==="type"||m==="listen"; /* answered by typing */
 function rvCard(){const it=RV.cur,m=RV.qm;let face="",foot="";const kindN={w:"單字",p:"片語",s:"句子"}[it.k[0]];
   if(m==="card"){face=`<div class="rvrow">${rvKo(it)}${say(it.ko,it.aud)}</div>${it.pr?`<div class="rvpr">[${esc(String(it.pr).replace(/^\s*\[|\]\s*$/g,""))}]</div>`:""}`+
       (RV.flip?`<div class="rvans"><div class="rvzh">${esc(it.zh)}</div>${it.pos||it.from?rvMeta({...it,pr:null}):""}${rvEx(it)}</div>`:`<div class="rvhint">想想中文意思，點卡片翻面</div>`)}
   else if(m==="zk"){face=`<div class="rvq zhq${it.s?" rvs":""}">${esc(it.zh)}</div>${it.pos?`<div class="rvrow"><span class="pos">${esc(it.pos)}</span></div>`:""}`+
       (RV.flip?`<div class="rvans"><div class="rvrow">${rvKo(it)}${say(it.ko,it.aud)}</div>${it.pr||it.from?rvMeta({...it,pos:null}):""}${rvEx(it)}</div>`:`<div class="rvhint">想想韓文怎麼說，點卡片翻面</div>`)}
   else{const done=RV.pick!=null,ans=TY(m)?RV.q.gap:it.zh,right=done&&RV.pick===ans;
-    if(m==="listen")face=`<button class="rvplay" type="button" data-say="${esc(it.ko)}" data-audio="${esc(it.aud)}" aria-label="播放">${ico}</button>`+
-      (done?`<div class="rvans"><div class="rvres ${right?"good":"bad"}">${right?"答對了！":"答錯了，正確答案是："}</div><div class="rvrow">${rvKo(it)}${say(it.ko,it.aud)}</div><div class="rvzh">${esc(it.zh)}</div>${it.pr||it.pos||it.from?rvMeta(it):""}${rvEx(it)}</div>`:`<div class="rvhint">點按鈕聽語音，再選中文意思</div>`);
-    else{const q=RV.q,i=q.ko.indexOf(q.gap),pre=q.ko.slice(0,i),post=q.ko.slice(i+q.gap.length),g=[...q.gap.replace(/\s/g,"")];
+    if(TY(m)){const q=RV.q,i=q.ko.indexOf(q.gap),pre=q.ko.slice(0,i),post=q.ko.slice(i+q.gap.length),g=[...q.gap.replace(/\s/g,"")];
       const blank=RV.hint?esc(g.slice(0,RV.hint).join(""))+"＿".repeat(Math.max(1,g.length-RV.hint)):"＿".repeat(Math.max(3,g.length));
-      if(m==="type")face=`<div class="rvq zhq${it.s?" rvs":""}">${esc(it.zh)}</div>${it.pos?`<div class="rvrow"><span class="pos">${esc(it.pos)}</span></div>`:""}${done?"":`<div class="rvfill rvtq"><span class="rvgap">${blank}</span></div>`}`+
+      if(m==="listen")face=`<button class="rvplay" type="button" data-say="${esc(it.ko)}" data-audio="${esc(it.aud)}" aria-label="播放">${ico}</button>${done?"":`<div class="rvfill rvtq"><span class="rvgap">${blank}</span></div>`}`+
+        (done?`<div class="rvans"><div class="rvres ${right?"good":"bad"}">${right?"答對了！":RV.pick===""?"正確答案：":"答錯了，正確答案："}</div><div class="rvrow">${rvKo(it)}${say(it.ko,it.aud)}</div>${!right&&RV.pick?`<div class="rvhint">你打的：<span class="rvmine">${esc(RV.pick)}</span></div>${RV.spc?`<div class="rvres bad">只差在空格（띄어쓰기），要再注意喔</div>`:""}`:""}<div class="rvzh">${esc(it.zh)}</div>${it.pr||it.pos||it.from?rvMeta(it):""}${rvEx(it)}</div>`:`<div class="rvhint">點按鈕聽，打出聽到的韓文（共 ${g.length} 個字，空格也要打對）</div>`);
+      else if(m==="type")face=`<div class="rvq zhq${it.s?" rvs":""}">${esc(it.zh)}</div>${it.pos?`<div class="rvrow"><span class="pos">${esc(it.pos)}</span></div>`:""}${done?"":`<div class="rvfill rvtq"><span class="rvgap">${blank}</span></div>`}`+
         (done?`<div class="rvans"><div class="rvres ${right?"good":"bad"}">${right?"答對了！":RV.pick===""?"正確答案：":"答錯了，正確答案："}</div><div class="rvrow">${rvKo(it)}${say(it.ko,it.aud)}</div>${!right&&RV.pick?`<div class="rvhint">你打的：<span class="rvmine">${esc(RV.pick)}</span></div>${RV.spc?`<div class="rvres bad">只差在空格（띄어쓰기），要再注意喔</div>`:""}`:""}${it.pr||it.from?rvMeta({...it,pos:null}):""}${rvEx(it)}</div>`:`<div class="rvhint">${it.p&&it.p.yo?"打요形或原形都可以，요形":"共"} ${g.length} 個字，空格也要打對</div>`);
       else face=`<div class="rvrow rvfrow"><div class="rvfill"${done?sa(q.ko,q.aud):""}>${esc(pre)}<span class="rvgap${done?(right?" good":" bad"):""}">${done?esc(q.gap):blank}</span>${esc(post)}</div>${done?say(q.ko,q.aud):""}</div><div class="rvfz">${esc(q.zh)}</div>`+
       (done?`<div class="rvans"><div class="rvres ${right?"good":"bad"}">${right?"答對了！":RV.pick===""?"正確答案是："+esc(q.gap):"答錯了，正確答案是："+esc(q.gap)}</div>${!right&&RV.pick?`<div class="rvhint">你打的：<span class="rvmine">${esc(RV.pick)}</span></div>${RV.spc?`<div class="rvres bad">只差在空格（띄어쓰기），要再注意喔</div>`:""}`:""}${it.s?"":`<div class="rvrow">${rvKo(it)}${say(it.ko,it.aud)}</div><div class="rvzh">${esc(it.zh)}</div>`}</div>`:`<div class="rvhint">空格有 ${g.length} 個字，字和字之間的空格也要打對</div>`)}
     if(TY(m))foot=done?(right?"":`<button class="tbtn rvok2" type="button" data-rvmeok="1">其實我答對了（算我對）</button>`)+`<button class="aigo rvwide" type="button" data-rvnext="1">${RV.queue.length||!right?"下一題":"看結果"}</button>`:
-      `<form class="rvtype" id="rvform"><input id="rvin" lang="ko" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="打出空格的韓文"><button class="aigo" type="submit">確定</button></form>
+      `<form class="rvtype" id="rvform"><input id="rvin" lang="ko" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="${m==="listen"?"打出聽到的韓文":m==="type"?"打出韓文":"打出空格的韓文"}"><button class="aigo" type="submit">確定</button></form>
       <div class="rvbtns"><button class="again" type="button" data-rvhint="1"${RV.hint>=g0(RV.q)-1?" disabled":""}>提示一個字</button><button class="again" type="button" data-rvgiveup="1">不會，看答案</button></div>`;
     else foot=`<div class="rvopts">${RV.opts.map(z=>`<button class="rvopt${m==="fill"?" ko":""}${done&&z===ans?" right":""}${done&&z===RV.pick&&!right?" wrong":""}" type="button" data-rvpick="${esc(z)}"${done?" disabled":""}>${esc(z)}</button>`).join("")}</div>`+
       (done?`<button class="aigo rvwide" type="button" data-rvnext="1">${RV.queue.length?"下一題":"看結果"}</button>`:"")}
