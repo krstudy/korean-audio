@@ -901,25 +901,29 @@ const rvTight=s=>rvNorm(s).replace(/ /g,"");
 const g0=q=>[...q.gap.replace(/\s/g,"")].length;
 rv.addEventListener("submit",e=>{e.preventDefault();if(!RV||!RV.cur||!TY(RV.qm)||RV.pick!=null)return;const v=document.getElementById("rvin").value.trim();if(!v)return;
   RV.pick=v;RV.pend=[RV.q.gap,...(RV.q.alts||[])].some(a=>rvNorm(v)===rvNorm(a));RV.spc=!RV.pend&&[RV.q.gap,...(RV.q.alts||[])].some(a=>rvTight(v)===rvTight(a));if(RV.pend)RV.pick=RV.q.gap;rvDraw()});
-/* 返回 by swiping right from the left part of the screen (the page follows the finger, like iPhone apps);
-   the browser/phone back gesture (history) does the same. One swipe = one step back. */
-var HPOP=0,HSW=0;
-const krSt=()=>!!(history.state&&history.state.kr);
+/* 返回 by swiping right.
+   Safari tab: Safari's own edge swipe does it. Every level (theme, search, word, jump from 其他意思) gets its own history entry,
+   so Safari's preview shows the right page and one swipe = one step. No swipe of our own there (two gestures = two steps).
+   Home-screen app (iOS standalone): no history entries at all (else iOS adds its own swipe on top), our own swipe below. */
+const HSTD=navigator.standalone===true;
+var HGO=0,HQ=0;
 function modalOpen(){return document.body.classList.contains("prview")||[...document.querySelectorAll('[aria-modal="true"]')].some(m=>m.id!=="sheet"&&!m.hidden)||(typeof menu!=="undefined"&&!menu.hidden)}
-function canBack(){return !document.body.classList.contains("rvmode")&&(!sheet.hidden||!!RET||!!st.q.trim()||!!st.theme)}
+function navLevel(){if(document.body.classList.contains("rvmode"))return 0;return (st.theme?1:0)+(RET?2:0)+(st.q.trim()?1:0)+(sheet.hidden?0:1)}
+function canBack(){return navLevel()>0}
 function navBack(){if(modalOpen()||document.body.classList.contains("rvmode"))return false;
   if(!sheet.hidden){closeSheet();return true}
   if(st.q.trim()){st.q="";document.getElementById("q").value="";draw();scrollTo(0,0);return true}
   if(RET&&st.theme){goBack();return true}
   if(st.theme){RET=null;st.theme=null;st.sub=null;st.pos=null;st.kf=null;st.org=false;draw();scrollTo(0,0);return true}
   return false}
-/* keep one extra history entry while there is somewhere to go back to (never removed, so a stray back can't leave the site) */
-/* home-screen app: no history entry at all, otherwise iOS adds its own back swipe on top of ours (two steps back, two animations) */
-const HSTD=navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
-function syncHist(){try{if(HSTD)return;if(canBack()&&!krSt())history.pushState({kr:1},"")}catch(e){}}
-addEventListener("popstate",()=>{if(!krSt()){HPOP=Date.now();if(Date.now()-HSW>1000)navBack()}syncHist()});
+const hD=()=>(history.state&&history.state.d)||0;
+function syncNow(){if(HSTD||HGO)return;try{const L=navLevel();let d=hD();
+  if(L>d){while(d<L)history.pushState({d:++d},"")}else if(L<d){HGO=1;history.go(L-d)}}catch(e){}}
+function syncHist(){if(HQ)return;HQ=1;queueMicrotask(()=>{HQ=0;syncNow()})}
+addEventListener("popstate",()=>{if(HGO){HGO=0;syncHist();return}if(HSTD)return;
+  const d=hD();for(let i=0;i<6&&navLevel()>d;i++){if(!navBack())break}syncHist()});
 syncHist();
-(()=>{let t=null;const out=document.getElementById("out");
+(()=>{if(!HSTD)return;let t=null;const out=document.getElementById("out");
   const zone=()=>Math.min(120,innerWidth*.3);
   const hScroll=el=>{for(;el&&el!==document.body;el=el.parentElement){if(el.scrollWidth>el.clientWidth+2&&/auto|scroll/.test(getComputedStyle(el).overflowX))return true}return false};
   const move=(x,anim)=>{const el=t.el;el.style.transition=anim?"transform .2s ease-out,opacity .2s":"none";el.style.transform=x?`translateX(${x}px)`:"";if(!t.sh)el.style.opacity=x?String(Math.max(.4,1-x/innerWidth)):""};
@@ -934,9 +938,9 @@ syncHist();
     t.dx=Math.max(0,dx);move(t.dx)},{passive:false});
   const end=()=>{if(!t)return;const c=t;t=null;if(!c.on)return;t=c;
     const go=c.dx>innerWidth*.4||(c.v>.6&&c.dx>90);
-    if(!go||HPOP>=c.t0){move(0,true);setTimeout(()=>{if(c.sh)sheet.style.boxShadow=""},220);t=null;return}
-    HSW=Date.now();move(innerWidth,true);
-    setTimeout(()=>{HSW=Date.now();navBack();syncHist();t=c;move(0,false);if(c.sh)sheet.style.boxShadow="";t=null;
+    if(!go){move(0,true);setTimeout(()=>{if(c.sh)sheet.style.boxShadow=""},220);t=null;return}
+    move(innerWidth,true);
+    setTimeout(()=>{navBack();syncHist();t=c;move(0,false);if(c.sh)sheet.style.boxShadow="";t=null;
       if(!c.sh){out.style.transition="opacity .15s";out.style.opacity="0";requestAnimationFrame(()=>{out.style.opacity=""})}},190)};
   addEventListener("touchend",end,{passive:true});
   addEventListener("touchcancel",()=>{if(!t)return;if(t.on)move(0,true);if(t.sh)sheet.style.boxShadow="";t=null},{passive:true});

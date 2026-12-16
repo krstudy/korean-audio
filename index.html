@@ -620,7 +620,7 @@ let meta,dataRaw;
 try{[meta,dataRaw]=await Promise.all([fetch("meta.json",{cache:"no-cache"}).then(r=>r.json()),get("data.enc",{cache:"no-cache"})]);if(!dataRaw)throw 0}
 catch(e){$("locktip").textContent="讀不到網站資料，請檢查網路後重新整理。";return}
 /* Safari can keep an old copy of this page: if the site has a newer loader, open it once under a fresh URL (no cache) */
-{const LV="6a2b88c335";if(meta.lv&&meta.lv!==LV){try{if(sessionStorage.getItem("kr-lv")!==meta.lv){sessionStorage.setItem("kr-lv",meta.lv);location.replace(location.pathname+"?r="+meta.lv);return}}catch(e){}}}
+{const LV="__LV__";if(meta.lv&&meta.lv!==LV){try{if(sessionStorage.getItem("kr-lv")!==meta.lv){sessionStorage.setItem("kr-lv",meta.lv);location.replace(location.pathname+"?r="+meta.lv);return}}catch(e){}}}
 {const l=document.createElement("link");l.rel="preload";l.as="script";l.href="app.js?v="+meta.v;document.head.appendChild(l)}
 async function tryKey(raw){try{key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["encrypt","decrypt"]);let u=await dec(dataRaw);if(meta.z)u=await gunzip(u);return JSON.parse(td.decode(u))}catch(e){key=null;return null}}
 let D=null;const saved=ls("kr-key");if(saved)D=await tryKey(b64d(saved));
