@@ -620,7 +620,7 @@ let meta,dataRaw;
 try{[meta,dataRaw]=await Promise.all([fetch("meta.json",{cache:"no-cache"}).then(r=>r.json()),get("data.enc",{cache:"no-cache"})]);if(!dataRaw)throw 0}
 catch(e){$("locktip").textContent="讀不到網站資料，請檢查網路後重新整理。";return}
 /* Safari can keep an old copy of this page: if the site has a newer loader, open it once under a fresh URL (no cache) */
-{const LV="6a2b88c335";if(meta.lv&&meta.lv!==LV){try{if(sessionStorage.getItem("kr-lv")!==meta.lv){sessionStorage.setItem("kr-lv",meta.lv);location.replace(location.pathname+"?r="+meta.lv);return}}catch(e){}}}
+{const LV="c3e29afcbd";if(meta.lv&&meta.lv!==LV){try{if(sessionStorage.getItem("kr-lv")!==meta.lv){sessionStorage.setItem("kr-lv",meta.lv);location.replace(location.pathname+"?r="+meta.lv);return}}catch(e){}}}
 {const l=document.createElement("link");l.rel="preload";l.as="script";l.href="app.js?v="+meta.v;document.head.appendChild(l)}
 async function tryKey(raw){try{key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["encrypt","decrypt"]);let u=await dec(dataRaw);if(meta.z)u=await gunzip(u);return JSON.parse(td.decode(u))}catch(e){key=null;return null}}
 let D=null;const saved=ls("kr-key");if(saved)D=await tryKey(b64d(saved));
@@ -641,10 +641,10 @@ async function put(path,branch,obj,sha,tok){const r=await fetch(API+"/contents/"
 const S=window.__S={token,_pre:pre,
   file:async p=>{const u=await get(p);return u?dec(u):null},
   /* an expired token makes GitHub answer 401 even for this public file, so read again without it; if the API is down or rate limited, read the raw file (read-only) */
-  async pull(){const u=EDITS;let r=null;
-    if(S._pre&&S.token===tok0){r=await S._pre}S._pre=null; /* first read reuses the request started at page load */
+  async pull(){const u=EDITS;let r=null,used=S.token;
+    if(S._pre&&S.token===tok0){used=tok0;r=await S._pre}S._pre=null; /* first read reuses the request started at page load */
     if(!r)try{r=await fetch(u,{headers:hdr(),cache:"no-store"})}catch(e){}
-    if(r&&r.status===401&&S.token){S.tokBad=true;try{r=await fetch(u,{headers:{Accept:"application/vnd.github+json"},cache:"no-store"})}catch(e){r=null}}
+    if(r&&r.status===401&&used){if(S.token===used)S.tokBad=true; /* only the token that was refused is bad (the shared one may have replaced it meanwhile) */try{r=await fetch(u,{headers:{Accept:"application/vnd.github+json"},cache:"no-store"})}catch(e){r=null}}
     else if(r&&r.ok)S.tokBad=false;
     if(r&&r.status===404)return{map:{},sha:null};
     if(!r||!r.ok){const r3=await fetch("https://raw.githubusercontent.com/"+REPO+"/edits/edits.enc?t="+Date.now(),{cache:"no-store"});
@@ -653,7 +653,8 @@ const S=window.__S={token,_pre:pre,
     const j=await r.json();let b=j.content;
     if(!b||j.encoding==="none"){const r2=await fetch(API+"/git/blobs/"+j.sha,{headers:hdr(),cache:"no-store"});b=(await r2.json()).content} /* over 1 MB */
     return{map:JSON.parse(td.decode(await dec(b64d(b)))),sha:j.sha}},
-  async push(m,sha){if(S.tokBad)throw new Error("編輯權杖過期了，請到「管理 → 編輯權限」貼一個新的");if(sha===undefined)throw new Error("暫時連不上 GitHub，等一下再試");return put("edits.enc","edits",m,sha)},
+  async push(m,sha){if(S.tokBad){const j=await fetch(API+"/contents/cfg.enc?ref=edits",{headers:{Accept:"application/vnd.github+json"},cache:"no-store"}).then(r=>r.ok?r.json():rawCfg()).catch(rawCfg);await useShared(j)}
+    if(S.tokBad)throw new Error("編輯權杖過期了，請到「管理 → 編輯權限」貼一個新的");if(sha===undefined)throw new Error("暫時連不上 GitHub，等一下再試");return put("edits.enc","edits",m,sha)},
   async setToken(t){const r=await fetch(API,{headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+t},cache:"no-store"});
     if(r.status===401)throw new Error("這個權杖不能用，請確認有完整複製");
     if(!r.ok)throw new Error("這個權杖看不到 korean-audio（Repository access 要選 korean-audio）");
@@ -661,8 +662,9 @@ const S=window.__S={token,_pre:pre,
     /* share it: encrypted copy for the other devices */
     try{const g=await fetch(API+"/contents/cfg.enc?ref=edits",{headers:hdr(),cache:"no-store"});const sha=g.ok?(await g.json()).sha:null;await put("cfg.enc","edits",{tok:t,at:Date.now()},sha);S.shared=true}catch(e){S.shared=false}}};
 /* a device without a token (or with an older one) takes the shared one when it arrives */
-preCfg.then(async j=>{if(!j||!(j.content||j.raw))return;try{const c=JSON.parse(td.decode(await dec(j.raw||b64d(j.content))));
-  if(c.tok&&c.tok!==S.token){S.token=c.tok;S.tokBad=false;ls("kr-tok",c.tok);dispatchEvent(new Event("kr-token"))}}catch(e){}});
+async function useShared(j){if(!j||!(j.content||j.raw))return false;try{const c=JSON.parse(td.decode(await dec(j.raw||b64d(j.content))));
+  if(c.tok&&c.tok!==S.token){S.token=c.tok;S.tokBad=false;ls("kr-tok",c.tok);dispatchEvent(new Event("kr-token"));return true}}catch(e){}return false}
+preCfg.then(useShared);
 window.__D=D;
 const sc=document.createElement("script");sc.src="app.js?v="+meta.v;sc.onload=()=>{$("lock").hidden=true};document.body.appendChild(sc);
 })();
