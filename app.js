@@ -149,7 +149,7 @@ function parts(w,tk){
       <div class="tags">${w.pos.map(p=>`<span class="tg">${esc(p)}</span>`).join("")}${meta.map(m=>`<span class="tg o">${m}</span>`).join("")}</div>
       <h3>意思</h3><ol class="mean">${mine.map(m=>`<li>${esc(m.zh)} ${tTags(m.topics,tk)}</li>`).join("")}</ol>
       ${rest.length?`<div class="other"><div class="lab">其他意思</div><ul>${rest.map(m=>`<li>${esc(m.zh)} ${tTags(m.topics,tk)}</li>`).join("")}</ul></div>`:""}
-      ${exs.length?`<details class="fm"><summary>例句（${exs.length}）</summary>${exs.map(ex).join("")}</details>`:""}`},
+      ${exs.length?`<details class="fm" open><summary>例句（${exs.length}）</summary>${exs.map(ex).join("")}</details>`:""}`},
     {k:"ph",n:"片語",c:phs.length,html:phs.map(ph=>`<div class="phc" id="ph-${esc(ph.id)}"><div class="pt">${phx(ph)}<span>${esc(ph.zh)}</span>${say(yoFull(ph),pAud(ph))}</div>${phTopics(w,ph).length?`<div class="ptag">${tTags(phTopics(w,ph),tk)}</div>`:""}
       ${ph.explanation?`<p style="margin:4px 0 6px;font-size:.88rem">${esc(ph.explanation)}</p>`:""}${ph.examples.length+ph.similar.length+ph.opposite.length?`<details class="fm sm"><summary>例句${ph.similar.length+ph.opposite.length?"・相似相反":""}</summary>${ph.examples.length&&ph.similar.length+ph.opposite.length?`<div class="sublab">例句</div>`:""}${ph.examples.map(ex).join("")}
       ${ph.similar.map(s=>relBox("sim","相似",s)).join("")}${ph.opposite.map(s=>relBox("opp","相反",s)).join("")}</details>`:""}</div>`).join("")||`<p class="note" style="padding-top:12px">還沒有片語</p>`},
