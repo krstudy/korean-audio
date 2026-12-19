@@ -158,6 +158,7 @@ function parts(w,tk){
     {k:"form",n:w.pos.includes("名詞")&&!f.stem?"助詞":"變化",c:f.forms.length,html:`${f.irregular?`<p class="note" style="margin-top:14px">${esc(f.irregular)}</p>`:""}${f.forms.length?`<div class="forms" style="margin-top:10px">${f.forms.map(x=>`<div><small>${esc(x.label)}</small><span class="fv"><b>${esc(x.form)}</b>${x.pron?` <i>${esc(x.pron)}</i>`:""}</span></div>`).join("")}</div>`:`<p class="note" style="padding-top:12px">還沒有型態變化</p>`}`}
   ];
 }
+var RCST=[],RCRV=false; /* 最近新增: bell-jump return stack (see that block) */
 let st={recent:false,theme:null,sub:null,pos:null,q:"",cur:null,tab:"mean",visible:[],view:"word",kf:null,org:false,sel:new Set()};
 try{const h=JSON.parse(localStorage.getItem(LS+"-ui")||"{}");if(h.hide)document.body.classList.add("hidezh")}catch(e){}
 const isK=w=>false; /* 會了／還不會 removed (2026-10-25); KNOWN is still loaded and kept */
@@ -209,7 +210,7 @@ function draw0(){
   const opts=subs.length?[null,...subs,...(unc?["未分類"]:[])]:[];
   if(st.sub&&!opts.includes(st.sub))st.sub=null;
   const inSub=w=>!st.sub||(st.sub==="未分類"?!subs.includes(subOf(w,th.key)):subOf(w,th.key)===st.sub);
-  T.innerHTML=(RET?`<button class="retbtn" type="button" data-ret="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14l-5-5 5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>回到「${esc(RET.word)}」</button>`:"")+`<button class="crumbback" type="button" data-home="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>主題</button><span class="crumb"><b>${esc(th.name)}</b> <span class="tko">${esc(th.ko)}</span></span>${st.org?"":apBtnsH()}<button class="tbtn orgbtn" type="button" data-org="1" aria-pressed="${!!st.org}">${st.org?"完成":"整理"}</button>`+
+  T.innerHTML=rcRetBtn()+(RET?`<button class="retbtn" type="button" data-ret="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14l-5-5 5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>回到「${esc(RET.word)}」</button>`:"")+`<button class="crumbback" type="button" data-home="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>主題</button><span class="crumb"><b>${esc(th.name)}</b> <span class="tko">${esc(th.ko)}</span></span>${st.org?"":apBtnsH()}<button class="tbtn orgbtn" type="button" data-org="1" aria-pressed="${!!st.org}">${st.org?"完成":"整理"}</button>`+
     (opts.length?`<div class="subchips">${opts.map(s=>`<button class="tchip" type="button" data-sub="${esc(s??"")}" aria-pressed="${st.sub===s}">${esc(s??"全部")}<small>${th.words.filter(w=>s===null||(s==="未分類"?!subs.includes(subOf(w,th.key)):subOf(w,th.key)===s)).length}</small></button>`).join("")}</div>`:"");
   const pool=th.words.filter(w=>inSub(w)&&loose(w));posTabs(pool);
   const ws=th.words.filter(w=>inSub(w)&&match(w));
@@ -235,7 +236,7 @@ function renderSheet(){
   const i=st.visible.findIndex(v=>v[0]===tk&&v[1]===id);
   document.getElementById("prev").disabled=i<=0; document.getElementById("next").disabled=i<0||i>=st.visible.length-1;
 }
-function closeSheet(){sheet.hidden=true;document.body.classList.remove("locked");syncHist()}
+function closeSheet(){sheet.hidden=true;document.body.classList.remove("locked");if(typeof RCRV!=="undefined"&&RCRV){RCRV=false;setSect("rv")}syncHist()}
 document.getElementById("back").onclick=closeSheet;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!ed.hidden)return;if(!sheet.hidden)closeSheet()}});
 document.getElementById("tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(!b)return;st.tab=b.dataset.tab;renderSheet();sheet.scrollTop=0};
@@ -256,7 +257,7 @@ document.getElementById("themes").onclick=e=>{if(e.target.closest("[data-ret]"))
   if(e.target.closest("[data-ap]")){AP.on?apStop():apStart();return}
   if(e.target.closest("[data-aploop]")){AP.loop=!AP.loop;try{localStorage.setItem(LS+"-ap",JSON.stringify({loop:AP.loop}))}catch(x){}apBtns();return}
   if(e.target.closest("[data-org]")){st.org=!st.org;st.sel.clear();draw();return}
-  const h=e.target.closest("[data-home]");if(h){RET=null;st.recent=false;st.theme=null;st.sub=null;st.pos=null;st.kf=null;draw();return}
+  const h=e.target.closest("[data-home]");if(h){RET=null;RCST.length=0;st.recent=false;st.theme=null;st.sub=null;st.pos=null;st.kf=null;draw();return}
   const b=e.target.closest("[data-sub]");if(b){st.sub=b.dataset.sub||null;draw()}};
 document.getElementById("pos").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;st.pos=b.dataset.p||null;draw()};
 document.getElementById("kf").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;st.kf=b.dataset.k||null;draw()};
@@ -929,24 +930,32 @@ function rcOpenPanel(o){npanel.hidden=!o;nbell.setAttribute("aria-expanded",o);i
 function rcDay(a){const t=new Date(),y=new Date();y.setDate(t.getDate()-1);const md=+a.slice(5,7)+"/"+ +a.slice(8,10);
   return a===ymd(t)?"今天 "+md:a===ymd(y)?"昨天 "+md:(a.slice(0,4)!==String(t.getFullYear())?a.slice(0,4)+"/":"")+md}
 function rcPage(T,out){const L=rcList();st.visible=L.map(([w])=>[rcTk(w),w.id]);
-  T.innerHTML=(RET?`<button class="retbtn" type="button" data-ret="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14l-5-5 5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>回到「${esc(RET.word)}」</button>`:"")+`<button class="crumbback" type="button" data-home="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>主題</button><span class="crumb"><b>最近新增</b><span class="rccnt">${L.length} 個字</span></span>${L.some(([w,a])=>rcIsNew(w,a))?`<button class="nlink" type="button" data-rcread="1" style="margin-left:auto">全部標為已讀</button>`:""}`;
+  T.innerHTML=rcRetBtn()+(RET?`<button class="retbtn" type="button" data-ret="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14l-5-5 5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>回到「${esc(RET.word)}」</button>`:"")+`<button class="crumbback" type="button" data-home="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>主題</button><span class="crumb"><b>最近新增</b><span class="rccnt">${L.length} 個字</span></span>${L.some(([w,a])=>rcIsNew(w,a))?`<button class="nlink" type="button" data-rcread="1" style="margin-left:auto">全部標為已讀</button>`:""}`;
   const g=[];L.forEach(([w,a])=>{const l=g[g.length-1];if(l&&l.a===a)l.r.push([w,a]);else g.push({a,r:[[w,a]]})});
   out.innerHTML=`<div class="rcp">${g.length?g.map(x=>`<div class="dt">${rcDay(x.a)}</div><div class="box">${x.r.map(([w,a])=>rcRow(w,a)).join("")}</div>`).join(""):`<div class="rcempty">還沒有單字</div>`}</div>`}
-function rcGoAll(){rcOpenPanel(false);if(document.body.classList.contains("rvmode"))setSect("word");if(!sheet.hidden)closeSheet();RET=null;st.q="";document.getElementById("q").value="";st.recent=true;st.theme=null;st.sub=null;st.pos=null;st.kf=null;st.view="word";draw();scrollTo(0,0)}
+/* where a bell jump came from: 返回 / swipe / 「回到…」 goes back there (2026-12-19) */
+function rcPush(){RCST.push({recent:st.recent,theme:st.theme,sub:st.sub,pos:st.pos,kf:st.kf,view:st.view,q:st.q,y:scrollY,ret:RET})}
+function rcLabel(x){if(x.q.trim())return "搜尋";if(x.recent)return "最近新增";const t=x.theme&&THEMES.find(t=>t.key===x.theme);return t?(t.virtual?"未分類":t.name)+(x.sub?" › "+x.sub:""):""}
+function rcRetBtn(){const x=RCST[RCST.length-1];if(!x)return "";const l=rcLabel(x);return `<button class="retbtn" type="button" data-rcret="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14l-5-5 5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>回到${l?"「"+esc(l)+"」":"上一頁"}</button>`}
+function rcBack(){const x=RCST.pop();if(!x)return;if(!sheet.hidden){sheet.hidden=true;document.body.classList.remove("locked")}
+  RET=x.ret;Object.assign(st,{recent:x.recent,theme:x.theme,sub:x.sub,pos:x.pos,kf:x.kf,view:x.view,q:x.q});document.getElementById("q").value=x.q;draw();scrollTo(0,x.y)}
+/* leaving the 單字 page for a bell jump: from 複習 there is no place to keep, so just switch */
+function rcLeave(){rcOpenPanel(false);if(document.body.classList.contains("rvmode")){setSect("word");return}if(!sheet.hidden){sheet.hidden=true;document.body.classList.remove("locked")}rcPush()}
+function rcGoAll(){if(st.recent&&!st.q.trim()&&sheet.hidden){rcOpenPanel(false);scrollTo(0,0);return}rcLeave();RET=null;st.q="";document.getElementById("q").value="";st.recent=true;st.theme=null;st.sub=null;st.pos=null;st.kf=null;st.view="word";draw();scrollTo(0,0)}
 /* returns true when it handled the click (rows and tags in the panel or on the 看全部 page) */
 function rcClick(e){const t=e.target;
   if(t.closest("[data-rcread]")){rcAllSeen();return true}
   if(t.closest("[data-rcall]")){rcGoAll();return true}
-  const tg=t.closest("[data-rcth]");if(tg){rcOpenPanel(false);if(document.body.classList.contains("rvmode"))setSect("word");if(!sheet.hidden)closeSheet();
+  const tg=t.closest("[data-rcth]");if(tg){rcLeave();
     RET=null;st.q="";document.getElementById("q").value="";st.recent=false;st.theme=tg.dataset.rcth;st.sub=tg.dataset.rcsub||null;st.pos=null;st.kf=null;st.view="word";draw();scrollTo(0,0);return true}
   const r=t.closest("[data-rc]");if(r){const w=WORDS.find(x=>x.id===r.dataset.rc);if(!w)return true;
-    if(r.closest("#npanel")){rcOpenPanel(false);if(document.body.classList.contains("rvmode"))setSect("word");
+    if(r.closest("#npanel")){rcOpenPanel(false);if(document.body.classList.contains("rvmode")){RCRV=true;setSect("word")}
       st.visible=rcList().map(([x])=>[rcTk(x),x.id])}
     openWord(rcTk(w),w.id);return true}
   return false}
 nbell.addEventListener("click",e=>{e.stopPropagation();rcOpenPanel(npanel.hidden)});
 npanel.addEventListener("click",e=>{e.stopPropagation();rcClick(e)});
-document.getElementById("themes").addEventListener("click",e=>{if(e.target.closest("[data-rcread]"))rcAllSeen()});
+document.getElementById("themes").addEventListener("click",e=>{if(e.target.closest("[data-rcread]"))rcAllSeen();if(e.target.closest("[data-rcret]"))rcBack()});
 document.addEventListener("click",e=>{if(!npanel.hidden&&!e.target.closest("#npanel,#nbell"))rcOpenPanel(false)});
 rcBadge();
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!npanel.hidden){rcOpenPanel(false);return}
@@ -958,12 +967,13 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!npanel.hidden){rcO
 const HSTD=navigator.standalone===true;
 var HGO=0,HQ=0;
 function modalOpen(){return document.body.classList.contains("prview")||[...document.querySelectorAll('[aria-modal="true"]')].some(m=>m.id!=="sheet"&&!m.hidden)||(typeof menu!=="undefined"&&!menu.hidden)}
-function navLevel(){if(document.body.classList.contains("rvmode"))return 0;return (st.theme||st.recent?1:0)+(RET?2:0)+(st.q.trim()?1:0)+(sheet.hidden?0:1)}
+function navLevel(){if(document.body.classList.contains("rvmode"))return 0;return (st.theme||st.recent?1:0)+(RET?2:0)+RCST.length+(st.q.trim()?1:0)+(sheet.hidden?0:1)}
 function canBack(){return navLevel()>0}
 function navBack(){if(modalOpen()||document.body.classList.contains("rvmode"))return false;
   if(!sheet.hidden){closeSheet();return true}
   if(st.q.trim()){st.q="";document.getElementById("q").value="";draw();scrollTo(0,0);return true}
   if(RET&&(st.theme||st.recent)){goBack();return true}
+  if(RCST.length){rcBack();return true}
   if(st.recent){RET=null;st.recent=false;draw();scrollTo(0,0);return true}
   if(st.theme){RET=null;st.theme=null;st.sub=null;st.pos=null;st.kf=null;st.org=false;draw();scrollTo(0,0);return true}
   return false}
