@@ -31,13 +31,14 @@ let WORDS=[],THEMES=[],TNAMES=new Set();
 function rankOf(list){const m=new Map((list||[]).map((k,i)=>[k,i]));return (k,i)=>m.has(k)?m.get(k):1e6+i}
 function rebuild(){
   const map=new Map(BASE_WORDS.map(w=>[w.id,w]));
-  for(const [id,o] of Object.entries(OV)){if(!o)continue;if(o.deleted)map.delete(id);else if(o.data)map.set(id,o.data)}
+  for(const [id,o] of Object.entries(OV)){if(!o)continue;if(o.deleted)map.delete(id);else if(o.data){const b=map.get(id);map.set(id,b&&b.added&&!o.data.added?{...o.data,added:b.added}:o.data)}}
   WORDS=[...map.values()].map(w=>normalize(clone(w)));
   const wi=rankOf(ORDER.words);WORDS=WORDS.map((w,i)=>[w,i]).sort((a,b)=>wi(a[0].id,a[1])-wi(b[0].id,b[1])).map(x=>x[0]);
   const ths=THEMES_OV||BASE_THEMES;TNAMES=new Set(ths.map(t=>t.name));
   THEMES=ths.map(t=>({...t,subs:arr(t.subs),key:t.name,words:WORDS.filter(w=>w.meanings.some(m=>m.topics.some(x=>x.theme===t.name)))}));
   const orphan=WORDS.filter(w=>!w.meanings.some(m=>m.topics.some(x=>TNAMES.has(x.theme))));
   THEMES.push({name:"未分類",ko:"",subs:[],key:"__none",words:orphan,virtual:true});
+  try{rcBadge();if(!npanel.hidden)rcPanel()}catch(e){} /* defined further down; not ready on the very first call */
 }
 const inT=(m,t)=>!t||(t==="__none"?!m.topics.some(x=>TNAMES.has(x.theme)):m.topics.some(x=>x.theme===t));
 const subOf=(w,t)=>{for(const m of w.meanings)for(const x of m.topics)if(x.theme===t&&x.sub)return x.sub;return null};
@@ -157,7 +158,7 @@ function parts(w,tk){
     {k:"form",n:w.pos.includes("名詞")&&!f.stem?"助詞":"變化",c:f.forms.length,html:`${f.irregular?`<p class="note" style="margin-top:14px">${esc(f.irregular)}</p>`:""}${f.forms.length?`<div class="forms" style="margin-top:10px">${f.forms.map(x=>`<div><small>${esc(x.label)}</small><span class="fv"><b>${esc(x.form)}</b>${x.pron?` <i>${esc(x.pron)}</i>`:""}</span></div>`).join("")}</div>`:`<p class="note" style="padding-top:12px">還沒有型態變化</p>`}`}
   ];
 }
-let st={theme:null,sub:null,pos:null,q:"",cur:null,tab:"mean",visible:[],view:"word",kf:null,org:false,sel:new Set()};
+let st={recent:false,theme:null,sub:null,pos:null,q:"",cur:null,tab:"mean",visible:[],view:"word",kf:null,org:false,sel:new Set()};
 try{const h=JSON.parse(localStorage.getItem(LS+"-ui")||"{}");if(h.hide)document.body.classList.add("hidezh")}catch(e){}
 const isK=w=>false; /* 會了／還不會 removed (2026-10-25); KNOWN is still loaded and kept */
 const kOK=w=>!st.kf||(st.kf==="k"?isK(w):!isK(w));
@@ -195,6 +196,7 @@ function draw0(){
     const list=st.view==="phrase"?ps.map(([tk,w,p])=>phRow(tk,w,p)):ws.map(([tk,w])=>rowHTML(tk,w));
     out.innerHTML=list.length?`<div class="list" style="margin-top:14px">${list.join("")}</div>`:`<div class="empty">沒有符合的${st.view==="phrase"?"片語":"單字"}</div>`;markQ(out);return;
   }
+  if(st.recent){st.theme=null;st.org=false;orgBar();["pos","view","kf"].forEach(i=>document.getElementById(i).hidden=true);rcPage(T,out);return}
   const th=THEMES.find(x=>x.key===st.theme&&(x.words.length||!x.virtual));
   if(!th){
     st.theme=null;st.org=false;orgBar();T.innerHTML="";["pos","view","kf"].forEach(i=>document.getElementById(i).hidden=true);
@@ -223,6 +225,7 @@ function openWord(tk,id,ph){if(AP.on)apStop();st.cur=[tk,id];st.tab=ph?"ph":"mea
   if(ph){const el=document.getElementById("ph-"+ph);if(el){el.classList.add("focus");const top=el.getBoundingClientRect().top-document.querySelector(".shead").getBoundingClientRect().bottom-8;sheet.scrollTop+=top}}}
 function renderSheet(){
   const [tk,id]=st.cur, w=WORDS.find(x=>x.id===id);if(!w){closeSheet();return}
+  rcSeen(id);
   const tabs=parts(w,tk);
   if(!tabs.some(x=>x.k===st.tab))st.tab="mean";
   document.getElementById("tabs").innerHTML=tabs.map(x=>`<button type="button" role="tab" data-tab="${x.k}" aria-selected="${st.tab===x.k}">${x.n}${x.c!=null?`<small>${x.c}</small>`:""}</button>`).join("");
@@ -242,9 +245,9 @@ document.getElementById("prev").onclick=()=>step(-1);document.getElementById("ne
 let RET=null;
 document.getElementById("sbody").addEventListener("click",e=>{const g=e.target.closest(".golink");if(!g)return;e.stopPropagation();
   const w=WORDS.find(x=>x.id===st.cur[1]);
-  RET={word:w?w.word:"",theme:st.theme,sub:st.sub,pos:st.pos,kf:st.kf,view:st.view,q:st.q,cur:st.cur,tab:st.tab,y:scrollY,sy:sheet.scrollTop};
-  closeSheet();st.q="";document.getElementById("q").value="";st.theme=g.dataset.goTheme;st.sub=g.dataset.goSub||null;st.pos=null;st.kf=null;st.view="word";draw();scrollTo(0,0)},true);
-function goBack(){const r=RET;if(!r)return;RET=null;Object.assign(st,{theme:r.theme,sub:r.sub,pos:r.pos,kf:r.kf,view:r.view,q:r.q});document.getElementById("q").value=r.q;draw();scrollTo(0,r.y);
+  RET={word:w?w.word:"",recent:st.recent,theme:st.theme,sub:st.sub,pos:st.pos,kf:st.kf,view:st.view,q:st.q,cur:st.cur,tab:st.tab,y:scrollY,sy:sheet.scrollTop};
+  closeSheet();st.q="";document.getElementById("q").value="";st.recent=false;st.theme=g.dataset.goTheme;st.sub=g.dataset.goSub||null;st.pos=null;st.kf=null;st.view="word";draw();scrollTo(0,0)},true);
+function goBack(){const r=RET;if(!r)return;RET=null;Object.assign(st,{recent:!!r.recent,theme:r.theme,sub:r.sub,pos:r.pos,kf:r.kf,view:r.view,q:r.q});document.getElementById("q").value=r.q;draw();scrollTo(0,r.y);
   openWord(r.cur[0],r.cur[1]);st.tab=r.tab;renderSheet();sheet.scrollTop=r.sy}
 document.getElementById("sbody").addEventListener("click",e=>{if(!document.body.classList.contains("hidezh"))return;const li=e.target.closest(".mean li,.ex .z,.other li");if(li)li.classList.toggle("shown")});
 document.getElementById("hidebtn").onclick=e=>{const on=document.body.classList.toggle("hidezh");e.currentTarget.setAttribute("aria-pressed",on);try{localStorage.setItem(LS+"-ui",JSON.stringify({hide:on}))}catch(x){}};
@@ -253,18 +256,19 @@ document.getElementById("themes").onclick=e=>{if(e.target.closest("[data-ret]"))
   if(e.target.closest("[data-ap]")){AP.on?apStop():apStart();return}
   if(e.target.closest("[data-aploop]")){AP.loop=!AP.loop;try{localStorage.setItem(LS+"-ap",JSON.stringify({loop:AP.loop}))}catch(x){}apBtns();return}
   if(e.target.closest("[data-org]")){st.org=!st.org;st.sel.clear();draw();return}
-  const h=e.target.closest("[data-home]");if(h){RET=null;st.theme=null;st.sub=null;st.pos=null;st.kf=null;draw();return}
+  const h=e.target.closest("[data-home]");if(h){RET=null;st.recent=false;st.theme=null;st.sub=null;st.pos=null;st.kf=null;draw();return}
   const b=e.target.closest("[data-sub]");if(b){st.sub=b.dataset.sub||null;draw()}};
 document.getElementById("pos").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;st.pos=b.dataset.p||null;draw()};
 document.getElementById("kf").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;st.kf=b.dataset.k||null;draw()};
-document.getElementById("q").oninput=e=>{st.q=e.target.value;draw()};
+document.getElementById("q").oninput=e=>{st.q=e.target.value;if(st.q.trim())st.recent=false;draw()};
 const menu=document.getElementById("menu"),menubtn=document.getElementById("menubtn");
 const setMenu=o=>{menu.hidden=!o;menubtn.setAttribute("aria-expanded",o)};
 menubtn.onclick=e=>{e.stopPropagation();setMenu(menu.hidden)};
 document.addEventListener("click",e=>{if(!menu.hidden&&!e.target.closest(".menuwrap"))setMenu(false)});
 menu.onclick=e=>{const b=e.target.closest("button");if(!b)return;setMenu(false);if(b.dataset.themes)openThemeEditor();if(b.dataset.newword)openWordEditor(null);if(b.dataset.perm)openPerm()};
 document.getElementById("out").addEventListener("click",e=>{
-  const c=e.target.closest("[data-open]");if(c){st.theme=c.dataset.open;st.sub=null;draw();scrollTo(0,0);return}
+  if(rcClick(e))return;
+  const c=e.target.closest("[data-open]");if(c){st.recent=false;st.theme=c.dataset.open;st.sub=null;draw();scrollTo(0,0);return}
   const b=e.target.closest(".w");if(b)openWord(b.dataset.t,b.dataset.id,b.dataset.ph)});
 document.getElementById("out").addEventListener("keydown",e=>{const b=e.target.closest(".w");if(b&&(e.key==="Enter"||e.key===" ")&&e.target===b){e.preventDefault();openWord(b.dataset.t,b.dataset.id,b.dataset.ph)}});
 document.getElementById("view").onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;st.view=b.dataset.v;draw()};
@@ -346,7 +350,7 @@ function openWordEditor(id){
   EDKIND="word";EDNEW=!id;
   if(id){D=clone(WORDS.find(w=>w.id===id))}
   else{const th=THEMES.find(t=>t.key===st.theme&&!t.virtual);const sub=th&&st.sub&&st.sub!=="未分類"?st.sub:null;
-    D=normalize({id:"u"+Date.now().toString(36),word:"",hanja:null,origin_type:"",level:"",pos:[],pronunciation:null,audio:null,
+    D=normalize({id:"u"+Date.now().toString(36),word:"",added:ymd(new Date()),hanja:null,origin_type:"",level:"",pos:[],pronunciation:null,audio:null,
       meanings:[{zh:"",topics:th?[{theme:th.name,sub}]:[],example_ids:[],phrase_ids:[]}],synonyms:[],antonyms:[],examples:[],phrases:[],inflections:{stem:"",irregular:null,forms:[]}})}
   document.getElementById("edttl").textContent=id?"編輯　"+D.word:"新增單字";
   renderEd(true);ed.hidden=false;document.body.classList.add("locked");ed.scrollTop=0;
@@ -901,6 +905,52 @@ const rvTight=s=>rvNorm(s).replace(/ /g,"");
 const g0=q=>[...q.gap.replace(/\s/g,"")].length;
 rv.addEventListener("submit",e=>{e.preventDefault();if(!RV||!RV.cur||!TY(RV.qm)||RV.pick!=null)return;const v=document.getElementById("rvin").value.trim();if(!v)return;
   RV.pick=v;RV.pend=[RV.q.gap,...(RV.q.alts||[])].some(a=>rvNorm(v)===rvNorm(a));RV.spc=!RV.pend&&[RV.q.gap,...(RV.q.alts||[])].some(a=>rvTight(v)===rvTight(a));if(RV.pend)RV.pick=RV.q.gap;rvDraw()});
+/* ---------- 最近新增 (2026-12-19): bell + drop-down (6 newest) + 看全部 page grouped by date.
+   Date = word.added ("YYYY-MM-DD"; base files backfilled from the backup repo's history), else from a site-made id "u"+Date.now().toString(36).
+   Unread = added in the last 7 days and not opened on this device (localStorage kr-notebook-v1-seen). ---------- */
+function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function addedOf(w){if(w.added)return w.added;if(/^u[0-9a-z]{7,9}$/.test(w.id)){const t=parseInt(w.id.slice(1),36);if(t>1.6e12&&t<4e12)return ymd(new Date(t))}return ""}
+const RCK=LS+"-seen";let RCS={};try{RCS=JSON.parse(localStorage.getItem(RCK)||"{}")||{}}catch(e){}
+const RCDAYS=7;
+function rcList(){return WORDS.map(w=>[w,addedOf(w)]).filter(x=>x[1]).sort((a,b)=>a[1]<b[1]?1:a[1]>b[1]?-1:0)}
+function rcIsNew(w,a){if(RCS[w.id])return false;const d=new Date();d.setDate(d.getDate()-(RCDAYS-1));return a>=ymd(d)}
+function rcSeen(id){if(RCS[id])return;RCS[id]=1;try{localStorage.setItem(RCK,JSON.stringify(RCS))}catch(e){}rcBadge();if(!npanel.hidden)rcPanel();if(st.recent&&sheet.hidden===false){const r=document.querySelector(`#out .rcw[data-rc="${CSS.escape(id)}"]`);if(r)r.classList.remove("un")}}
+function rcAllSeen(){rcList().forEach(([w])=>RCS[w.id]=1);try{localStorage.setItem(RCK,JSON.stringify(RCS))}catch(e){}rcBadge();rcPanel();if(st.recent)draw()}
+const nbell=document.getElementById("nbell"),npanel=document.getElementById("npanel"),nbd=document.getElementById("nbd");
+function rcBadge(){const n=rcList().filter(([w,a])=>rcIsNew(w,a)).length;nbd.hidden=!n;nbd.textContent=n>99?"99+":n;nbell.setAttribute("aria-label",n?`最近新增，${n} 個新的字`:"最近新增")}
+function rcTags(w){const t=w.tags.topics.filter(x=>TNAMES.has(x.theme));
+  return t.length?t.map(x=>`<span class="rctag" role="button" tabindex="0" data-rcth="${esc(x.theme)}" data-rcsub="${esc(x.sub||"")}">${esc(x.theme)}${x.sub?" › "+esc(x.sub):""}</span>`).join(""):`<span class="rctag none">未分類</span>`}
+function rcTk(w){const t=w.tags.topics.find(x=>TNAMES.has(x.theme));return t?t.theme:"__none"}
+function rcRow(w,a){const z=w.meanings.map(m=>m.zh).filter(Boolean).join("；");
+  return `<div class="rcw${rcIsNew(w,a)?" un":""}" role="button" tabindex="0" data-rc="${esc(w.id)}"><div class="l1"><span class="dot"></span><span class="k">${esc(w.word)}</span><span class="z">${esc(z)}</span></div><div class="tags">${rcTags(w)}</div></div>`}
+function rcPanel(){const L=rcList(),top=L.slice(0,6),un=L.some(([w,a])=>rcIsNew(w,a));
+  npanel.innerHTML=`<div class="nh"><b>最近新增</b>${un?`<button class="nlink" type="button" data-rcread="1">全部標為已讀</button>`:""}</div><div>${top.length?top.map(([w,a])=>rcRow(w,a)).join(""):`<div class="rcw" style="cursor:default;color:var(--muted)">還沒有單字</div>`}</div>${L.length>top.length?`<button class="nlink nf" type="button" data-rcall="1">看全部 ›</button>`:""}`}
+function rcOpenPanel(o){npanel.hidden=!o;nbell.setAttribute("aria-expanded",o);if(o)rcPanel()}
+function rcDay(a){const t=new Date(),y=new Date();y.setDate(t.getDate()-1);const md=+a.slice(5,7)+"/"+ +a.slice(8,10);
+  return a===ymd(t)?"今天 "+md:a===ymd(y)?"昨天 "+md:(a.slice(0,4)!==String(t.getFullYear())?a.slice(0,4)+"/":"")+md}
+function rcPage(T,out){const L=rcList();st.visible=L.map(([w])=>[rcTk(w),w.id]);
+  T.innerHTML=(RET?`<button class="retbtn" type="button" data-ret="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14l-5-5 5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>回到「${esc(RET.word)}」</button>`:"")+`<button class="crumbback" type="button" data-home="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>主題</button><span class="crumb"><b>最近新增</b><span class="rccnt">${L.length} 個字</span></span>${L.some(([w,a])=>rcIsNew(w,a))?`<button class="nlink" type="button" data-rcread="1" style="margin-left:auto">全部標為已讀</button>`:""}`;
+  const g=[];L.forEach(([w,a])=>{const l=g[g.length-1];if(l&&l.a===a)l.r.push([w,a]);else g.push({a,r:[[w,a]]})});
+  out.innerHTML=`<div class="rcp">${g.length?g.map(x=>`<div class="dt">${rcDay(x.a)}</div><div class="box">${x.r.map(([w,a])=>rcRow(w,a)).join("")}</div>`).join(""):`<div class="rcempty">還沒有單字</div>`}</div>`}
+function rcGoAll(){rcOpenPanel(false);if(document.body.classList.contains("rvmode"))setSect("word");if(!sheet.hidden)closeSheet();RET=null;st.q="";document.getElementById("q").value="";st.recent=true;st.theme=null;st.sub=null;st.pos=null;st.kf=null;st.view="word";draw();scrollTo(0,0)}
+/* returns true when it handled the click (rows and tags in the panel or on the 看全部 page) */
+function rcClick(e){const t=e.target;
+  if(t.closest("[data-rcread]")){rcAllSeen();return true}
+  if(t.closest("[data-rcall]")){rcGoAll();return true}
+  const tg=t.closest("[data-rcth]");if(tg){rcOpenPanel(false);if(document.body.classList.contains("rvmode"))setSect("word");if(!sheet.hidden)closeSheet();
+    RET=null;st.q="";document.getElementById("q").value="";st.recent=false;st.theme=tg.dataset.rcth;st.sub=tg.dataset.rcsub||null;st.pos=null;st.kf=null;st.view="word";draw();scrollTo(0,0);return true}
+  const r=t.closest("[data-rc]");if(r){const w=WORDS.find(x=>x.id===r.dataset.rc);if(!w)return true;
+    if(r.closest("#npanel")){rcOpenPanel(false);if(document.body.classList.contains("rvmode"))setSect("word");
+      st.visible=rcList().map(([x])=>[rcTk(x),x.id])}
+    openWord(rcTk(w),w.id);return true}
+  return false}
+nbell.addEventListener("click",e=>{e.stopPropagation();rcOpenPanel(npanel.hidden)});
+npanel.addEventListener("click",e=>{e.stopPropagation();rcClick(e)});
+document.getElementById("themes").addEventListener("click",e=>{if(e.target.closest("[data-rcread]"))rcAllSeen()});
+document.addEventListener("click",e=>{if(!npanel.hidden&&!e.target.closest("#npanel,#nbell"))rcOpenPanel(false)});
+rcBadge();
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!npanel.hidden){rcOpenPanel(false);return}
+  const r=e.target.closest&&e.target.closest("[data-rc],[data-rcth]");if(r&&(e.key==="Enter"||e.key===" ")){e.preventDefault();rcClick({target:r})}});
 /* 返回 by swiping right.
    Safari tab: Safari's own edge swipe does it. Every level (theme, search, word, jump from 其他意思) gets its own history entry,
    so Safari's preview shows the right page and one swipe = one step. No swipe of our own there (two gestures = two steps).
@@ -908,12 +958,13 @@ rv.addEventListener("submit",e=>{e.preventDefault();if(!RV||!RV.cur||!TY(RV.qm)|
 const HSTD=navigator.standalone===true;
 var HGO=0,HQ=0;
 function modalOpen(){return document.body.classList.contains("prview")||[...document.querySelectorAll('[aria-modal="true"]')].some(m=>m.id!=="sheet"&&!m.hidden)||(typeof menu!=="undefined"&&!menu.hidden)}
-function navLevel(){if(document.body.classList.contains("rvmode"))return 0;return (st.theme?1:0)+(RET?2:0)+(st.q.trim()?1:0)+(sheet.hidden?0:1)}
+function navLevel(){if(document.body.classList.contains("rvmode"))return 0;return (st.theme||st.recent?1:0)+(RET?2:0)+(st.q.trim()?1:0)+(sheet.hidden?0:1)}
 function canBack(){return navLevel()>0}
 function navBack(){if(modalOpen()||document.body.classList.contains("rvmode"))return false;
   if(!sheet.hidden){closeSheet();return true}
   if(st.q.trim()){st.q="";document.getElementById("q").value="";draw();scrollTo(0,0);return true}
-  if(RET&&st.theme){goBack();return true}
+  if(RET&&(st.theme||st.recent)){goBack();return true}
+  if(st.recent){RET=null;st.recent=false;draw();scrollTo(0,0);return true}
   if(st.theme){RET=null;st.theme=null;st.sub=null;st.pos=null;st.kf=null;st.org=false;draw();scrollTo(0,0);return true}
   return false}
 const hD=()=>(history.state&&history.state.d)||0;

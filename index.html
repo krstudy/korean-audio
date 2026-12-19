@@ -519,9 +519,37 @@ body.hidezh #rv .ex .z{filter:none}
 .rvtype{display:flex;gap:8px;margin-top:10px}.rvtype input{flex:1;min-width:0;font:inherit;font-family:var(--ko);font-size:17px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg)}.rvtype input:focus{outline:none;border-color:var(--accent)}.rvtype .aigo{padding:10px 18px}
 .rvtq{text-align:center;margin-top:6px}
 .rvmine{font-family:var(--ko);color:var(--warm);font-weight:700}.rvok2{display:block;margin:10px auto 0}.rvbtns button:disabled{opacity:.5}
+
+/* ---------- 最近新增 (2026-12-19): bell in the header, drop-down list, 看全部 page ---------- */
+header.top{position:relative}
+.nbell{position:relative;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:var(--head);padding:6px;margin:-6px 2px -6px 2px;cursor:pointer;border-radius:10px}
+.nbell svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nbell .bd{position:absolute;top:-1px;right:-3px;background:#d9534f;color:#fff;font-size:.65rem;font-weight:700;border-radius:9px;min-width:17px;height:17px;line-height:17px;text-align:center;padding:0 4px;box-sizing:border-box}
+.npanel{position:absolute;right:0;top:calc(100% + 6px);width:min(340px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.18);z-index:60;padding:6px 0 4px;text-align:left}
+.npanel .nh{display:flex;justify-content:space-between;align-items:baseline;padding:6px 16px 8px;border-bottom:1px solid var(--line)}
+.npanel .nh b{color:var(--head);font-size:1rem}
+.nlink{background:none;border:0;padding:0;color:var(--accent);font-size:.82rem;cursor:pointer}
+.npanel .nf{display:block;width:100%;text-align:center;font-size:.88rem;padding:10px 0 8px}
+.rcw{display:block;width:100%;padding:9px 16px;border-top:1px solid var(--line);cursor:pointer;text-align:left}
+.rcw:first-child{border-top:0}
+.rcw.un{background:rgba(217,83,79,.07)}
+.rcw .l1{display:flex;align-items:baseline;gap:10px;min-width:0}
+.rcw .dot{width:7px;height:7px;border-radius:50%;background:transparent;align-self:center;flex:0 0 7px}
+.rcw.un .dot{background:#d9534f}
+.rcw .k{font-family:var(--ko);font-weight:700;color:var(--head);font-size:1.02rem;white-space:nowrap}
+.rcw .z{color:var(--muted);font-size:.88rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rcw .tags{display:flex;gap:6px;flex-wrap:wrap;margin:5px 0 0 17px}
+.rctag{font-size:.74rem;color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:1px 9px;background:var(--bg);cursor:pointer;line-height:1.5}
+.rctag.none{color:var(--muted);cursor:default}
+.rcp .dt{font-size:.8rem;color:var(--muted);font-weight:700;margin:16px 2px 6px}
+.rcp .dt:first-child{margin-top:12px}
+.rcp .box{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.rcp .rcw{padding:10px 14px}
+.rcp .rcempty{color:var(--muted);text-align:center;padding:30px 0}
+.rccnt{color:var(--muted);font-size:.8rem;margin-left:6px}
 </style>
 <div class="wrap">
-  <header class="top"><h1>韓文學習</h1><span class="sync" id="sync">讀取中…</span></header>
+  <header class="top"><h1>韓文學習</h1><span class="sync" id="sync">讀取中…</span><button class="nbell" id="nbell" type="button" aria-label="最近新增" aria-expanded="false" aria-haspopup="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bd" id="nbd" hidden></span></button><div class="npanel" id="npanel" hidden></div></header>
   <nav class="sect" aria-label="功能"><button type="button" data-sect="word" aria-current="page">單字</button><button type="button" disabled title="準備中">文法</button><button type="button" data-sect="rv">複習</button></nav>
   <div class="bar">
     <div class="srow2"><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
@@ -596,6 +624,7 @@ body.hidezh #rv .ex .z{filter:none}
 /* Everything on this site is encrypted (AES-GCM, key from the password with PBKDF2): data.enc = words + themes + audio map,
    a/<name> = one mp3 each, edits.enc on the "edits" branch = changes made on the site.
    The GitHub token for saving stays only on the devices where it was pasted (localStorage "kr-tok"), so the password alone gives read-only access.
+   cfg.enc on the "edits" branch holds the token encrypted with the same key (user chose 2026-12-15): pasting it on one device lets every device that knows the password save.
    Each file is 12-byte IV + ciphertext. The key is kept in localStorage, so the password is asked once per device. */
 (async()=>{
 const REPO="krstudy/korean-audio",API="https://api.github.com/repos/"+REPO;
@@ -607,6 +636,9 @@ const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null
 let key=null;
 /* start the slow requests right away instead of one after another */
 const EDITS=API+"/contents/edits.enc?ref=edits",tok0=ls("kr-tok");
+/* the API can refuse (rate limit for devices without a token), so fall back to the raw file */
+const rawCfg=()=>fetch("https://raw.githubusercontent.com/"+REPO+"/edits/cfg.enc?t="+Date.now(),{cache:"no-store"}).then(async r=>r.ok?{raw:new Uint8Array(await r.arrayBuffer())}:null).catch(()=>null);
+const preCfg=fetch(API+"/contents/cfg.enc?ref=edits",{headers:{Accept:"application/vnd.github+json"},cache:"no-store"}).then(r=>r.ok?r.json():r.status===404?null:rawCfg()).catch(rawCfg);
 const pre=fetch(EDITS,{headers:{Accept:"application/vnd.github+json",...(tok0?{Authorization:"Bearer "+tok0}:{})},cache:"no-store"}).catch(()=>null);
 const gunzip=async u8=>new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
 const dec=async u8=>new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:u8.subarray(0,12)},key,u8.subarray(12)));
@@ -615,6 +647,8 @@ const get=async(p,o)=>{const r=await fetch(p,o);if(!r.ok)return null;return new 
 let meta,dataRaw;
 try{[meta,dataRaw]=await Promise.all([fetch("meta.json",{cache:"no-cache"}).then(r=>r.json()),get("data.enc",{cache:"no-cache"})]);if(!dataRaw)throw 0}
 catch(e){$("locktip").textContent="讀不到網站資料，請檢查網路後重新整理。";return}
+/* Safari can keep an old copy of this page: if the site has a newer loader, open it once under a fresh URL (no cache) */
+{const LV="c3e29afcbd";if(meta.lv&&meta.lv!==LV){try{if(sessionStorage.getItem("kr-lv")!==meta.lv){sessionStorage.setItem("kr-lv",meta.lv);location.replace(location.pathname+"?r="+meta.lv);return}}catch(e){}}}
 {const l=document.createElement("link");l.rel="preload";l.as="script";l.href="app.js?v="+meta.v;document.head.appendChild(l)}
 async function tryKey(raw){try{key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["encrypt","decrypt"]);let u=await dec(dataRaw);if(meta.z)u=await gunzip(u);return JSON.parse(td.decode(u))}catch(e){key=null;return null}}
 let D=null;const saved=ls("kr-key");if(saved)D=await tryKey(b64d(saved));
@@ -635,10 +669,10 @@ async function put(path,branch,obj,sha,tok){const r=await fetch(API+"/contents/"
 const S=window.__S={token,_pre:pre,
   file:async p=>{const u=await get(p);return u?dec(u):null},
   /* an expired token makes GitHub answer 401 even for this public file, so read again without it; if the API is down or rate limited, read the raw file (read-only) */
-  async pull(){const u=EDITS;let r=null;
-    if(S._pre&&S.token===tok0){r=await S._pre}S._pre=null; /* first read reuses the request started at page load */
+  async pull(){const u=EDITS;let r=null,used=S.token;
+    if(S._pre&&S.token===tok0){used=tok0;r=await S._pre}S._pre=null; /* first read reuses the request started at page load */
     if(!r)try{r=await fetch(u,{headers:hdr(),cache:"no-store"})}catch(e){}
-    if(r&&r.status===401&&S.token){S.tokBad=true;try{r=await fetch(u,{headers:{Accept:"application/vnd.github+json"},cache:"no-store"})}catch(e){r=null}}
+    if(r&&r.status===401&&used){if(S.token===used)S.tokBad=true; /* only the token that was refused is bad (the shared one may have replaced it meanwhile) */try{r=await fetch(u,{headers:{Accept:"application/vnd.github+json"},cache:"no-store"})}catch(e){r=null}}
     else if(r&&r.ok)S.tokBad=false;
     if(r&&r.status===404)return{map:{},sha:null};
     if(!r||!r.ok){const r3=await fetch("https://raw.githubusercontent.com/"+REPO+"/edits/edits.enc?t="+Date.now(),{cache:"no-store"});
@@ -647,11 +681,18 @@ const S=window.__S={token,_pre:pre,
     const j=await r.json();let b=j.content;
     if(!b||j.encoding==="none"){const r2=await fetch(API+"/git/blobs/"+j.sha,{headers:hdr(),cache:"no-store"});b=(await r2.json()).content} /* over 1 MB */
     return{map:JSON.parse(td.decode(await dec(b64d(b)))),sha:j.sha}},
-  async push(m,sha){if(S.tokBad)throw new Error("編輯權杖過期了，請到「管理 → 編輯權限」貼一個新的");if(sha===undefined)throw new Error("暫時連不上 GitHub，等一下再試");return put("edits.enc","edits",m,sha)},
+  async push(m,sha){if(S.tokBad){const j=await fetch(API+"/contents/cfg.enc?ref=edits",{headers:{Accept:"application/vnd.github+json"},cache:"no-store"}).then(r=>r.ok?r.json():rawCfg()).catch(rawCfg);await useShared(j)}
+    if(S.tokBad)throw new Error("編輯權杖過期了，請到「管理 → 編輯權限」貼一個新的");if(sha===undefined)throw new Error("暫時連不上 GitHub，等一下再試");return put("edits.enc","edits",m,sha)},
   async setToken(t){const r=await fetch(API,{headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+t},cache:"no-store"});
     if(r.status===401)throw new Error("這個權杖不能用，請確認有完整複製");
     if(!r.ok)throw new Error("這個權杖看不到 korean-audio（Repository access 要選 korean-audio）");
-    S.token=t;S.tokBad=false;ls("kr-tok",t)}};
+    S.token=t;S.tokBad=false;ls("kr-tok",t);
+    /* share it: encrypted copy for the other devices */
+    try{const g=await fetch(API+"/contents/cfg.enc?ref=edits",{headers:hdr(),cache:"no-store"});const sha=g.ok?(await g.json()).sha:null;await put("cfg.enc","edits",{tok:t,at:Date.now()},sha);S.shared=true}catch(e){S.shared=false}}};
+/* a device without a token (or with an older one) takes the shared one when it arrives */
+async function useShared(j){if(!j||!(j.content||j.raw))return false;try{const c=JSON.parse(td.decode(await dec(j.raw||b64d(j.content))));
+  if(c.tok&&c.tok!==S.token){S.token=c.tok;S.tokBad=false;ls("kr-tok",c.tok);dispatchEvent(new Event("kr-token"));return true}}catch(e){}return false}
+preCfg.then(useShared);
 window.__D=D;
 const sc=document.createElement("script");sc.src="app.js?v="+meta.v;sc.onload=()=>{$("lock").hidden=true};document.body.appendChild(sc);
 })();
