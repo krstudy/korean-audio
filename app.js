@@ -149,9 +149,9 @@ function parts(w,tk){
     {k:"mean",n:"意思",html:`<div class="dhead"><span class="big"${sa(w.word,w.audio)}>${esc(w.word)}</span>${w.pronunciation?`<span class="pr">${esc(w.pronunciation)}</span>`:""}${say(w.word,w.audio)}</div>
       <div class="tags">${w.pos.map(p=>`<span class="tg">${esc(p)}</span>`).join("")}${meta.map(m=>`<span class="tg o">${m}</span>`).join("")}</div>
       <h3>意思</h3><ol class="mean">${mine.map(m=>`<li>${esc(m.zh)} ${tTags(m.topics,tk)}</li>`).join("")}</ol>
-      ${rest.length?`<div class="other"><div class="lab">其他意思</div><ul>${rest.map(m=>`<li>${esc(m.zh)} ${tTags(m.topics,tk)}</li>`).join("")}</ul></div>`:""}
+      ${srcBox(w)}${rest.length?`<div class="other"><div class="lab">其他意思</div><ul>${rest.map(m=>`<li>${esc(m.zh)} ${tTags(m.topics,tk)}</li>`).join("")}</ul></div>`:""}
       ${exs.length?`<details class="fm" open><summary>例句（${exs.length}）</summary>${exs.map(ex).join("")}</details>`:""}`},
-    {k:"ph",n:"片語",c:phs.length,html:phs.map(ph=>`<div class="phc" id="ph-${esc(ph.id)}"><div class="pt">${phx(ph)}<span>${esc(ph.zh)}</span>${say(yoFull(ph),pAud(ph))}</div>${phTopics(w,ph).length?`<div class="ptag">${tTags(phTopics(w,ph),tk)}</div>`:""}
+    {k:"ph",n:"片語",c:phs.length,html:(phs.length?`<p class="sthint2">點 ☆ 選背單字時要背的片語（沒選的字用第一個）</p>`:"")+phs.map(ph=>`<div class="phc" id="ph-${esc(ph.id)}"><div class="pt">${phx(ph)}<span>${esc(ph.zh)}</span>${say(yoFull(ph),pAud(ph))}${starBtn(w,ph,tk)}</div>${phTopics(w,ph).length?`<div class="ptag">${tTags(phTopics(w,ph),tk)}</div>`:""}
       ${ph.explanation?`<p style="margin:4px 0 6px;font-size:.88rem">${esc(ph.explanation)}</p>`:""}${ph.examples.length+ph.similar.length+ph.opposite.length?`<details class="fm sm"><summary>例句${ph.similar.length+ph.opposite.length?"・相似相反":""}</summary>${ph.examples.length&&ph.similar.length+ph.opposite.length?`<div class="sublab">例句</div>`:""}${ph.examples.map(ex).join("")}
       ${ph.similar.map(s=>relBox("sim","相似",s)).join("")}${ph.opposite.map(s=>relBox("opp","相反",s)).join("")}</details>`:""}</div>`).join("")||`<p class="note" style="padding-top:12px">還沒有片語</p>`},
     {k:"rel",n:"近反義",c:w.synonyms.length+w.antonyms.length,html:rels?`<div class="rels">${rels}</div>`:`<p class="note" style="padding-top:12px">還沒有近義詞或反義詞</p>`},
@@ -200,9 +200,9 @@ function draw0(){
   if(st.recent){st.theme=null;st.org=false;orgBar();["pos","view","kf"].forEach(i=>document.getElementById(i).hidden=true);rcPage(T,out);return}
   const th=THEMES.find(x=>x.key===st.theme&&(x.words.length||!x.virtual));
   if(!th){
-    st.theme=null;st.org=false;orgBar();T.innerHTML="";["pos","view","kf"].forEach(i=>document.getElementById(i).hidden=true);
+    st.theme=null;st.org=false;orgBar();T.innerHTML=`<button class="crumbback" type="button" data-hub="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>首頁</button><span class="crumb"><b>單字・片語</b></span>`;["pos","view","kf"].forEach(i=>document.getElementById(i).hidden=true);
     const cards=THEMES.filter(t=>!t.virtual||t.words.length);
-    out.innerHTML=`<div class="tgrid">${cards.map(t=>`<button class="tcard${t.virtual?" none":""}" type="button" data-open="${esc(t.key)}"><span class="tn">${esc(t.name)}</span>${t.ko?`<span class="tko">${esc(t.ko)}</span>`:""}<span class="tc">${t.words.length} 個字</span>${t.subs.length?`<span class="ts">${t.subs.map(esc).join("・")}</span>`:""}</button>`).join("")}</div>
+    out.innerHTML=stBanner()+`<div class="tgrid">${cards.map(t=>`<button class="tcard${t.virtual?" none":""}" type="button" data-open="${esc(t.key)}"><span class="tn">${esc(t.name)}</span>${t.ko?`<span class="tko">${esc(t.ko)}</span>`:""}<span class="tc">${t.words.length} 個字</span>${t.subs.length?`<span class="ts">${t.subs.map(esc).join("・")}</span>`:""}</button>`).join("")}</div>
 `;return;
   }
   const subs=th.subs;
@@ -236,7 +236,7 @@ function renderSheet(){
   const i=st.visible.findIndex(v=>v[0]===tk&&v[1]===id);
   document.getElementById("prev").disabled=i<=0; document.getElementById("next").disabled=i<0||i>=st.visible.length-1;
 }
-function closeSheet(){sheet.hidden=true;document.body.classList.remove("locked");if(typeof RCRV!=="undefined"&&RCRV){RCRV=false;setSect("rv")}syncHist()}
+function closeSheet(){sheet.hidden=true;if(document.getElementById("stc").hidden)document.body.classList.remove("locked");if(typeof RCRV!=="undefined"&&RCRV){RCRV=false;setSect("rv")}syncHist()}
 document.getElementById("back").onclick=closeSheet;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!ed.hidden)return;if(!sheet.hidden)closeSheet()}});
 document.getElementById("tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(!b)return;st.tab=b.dataset.tab;renderSheet();sheet.scrollTop=0};
@@ -261,7 +261,7 @@ document.getElementById("themes").onclick=e=>{if(e.target.closest("[data-ret]"))
   const b=e.target.closest("[data-sub]");if(b){st.sub=b.dataset.sub||null;draw()}};
 document.getElementById("pos").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;st.pos=b.dataset.p||null;draw()};
 document.getElementById("kf").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;st.kf=b.dataset.k||null;draw()};
-document.getElementById("q").oninput=e=>{st.q=e.target.value;if(st.q.trim())st.recent=false;draw()};
+document.getElementById("q").oninput=e=>{st.q=e.target.value;if(st.q.trim())st.recent=false;if(SECT!=="word"&&st.q.trim()){st.theme=null;st.sub=null;setSect("word");document.getElementById("q").focus()}draw()};
 const menu=document.getElementById("menu"),menubtn=document.getElementById("menubtn");
 const setMenu=o=>{menu.hidden=!o;menubtn.setAttribute("aria-expanded",o)};
 menubtn.onclick=e=>{e.stopPropagation();setMenu(menu.hidden)};
@@ -289,20 +289,20 @@ function write(path,body){pend[path]=clone(body);cacheLocal();if(S.token){clearT
 /* read the file, lay the unsaved changes over it, write it back; GitHub refuses a stale sha, so a clash with another device just retries */
 async function flush(){if(saving||!S.token||!Object.keys(pend).length)return;saving=true;showSync();
   for(let tries=0;tries<4;tries++){const batch={...pend};
-    try{const cur=await S.pull();const m={...cur.map,...batch};if(batch["meta/review"]&&cur.map["meta/review"])m["meta/review"]={items:rvMerge(cur.map["meta/review"].items,batch["meta/review"].items),t:Date.now()};await S.push(m,cur.sha);
+    try{const cur=await S.pull();const m={...cur.map,...batch};if(batch["meta/review"]&&cur.map["meta/review"])m["meta/review"]={items:rvMerge(cur.map["meta/review"].items,batch["meta/review"].items),t:Date.now()};if(batch["meta/study"]&&cur.map["meta/study"])m["meta/study"]={prog:rvMerge(cur.map["meta/study"].prog,batch["meta/study"].prog),t:Date.now()};await S.push(m,cur.sha);
       for(const k in batch)if(pend[k]===batch[k])delete pend[k];fails=0;dbState="on";applyRemote(m);break}
     catch(e){if(e&&e.conflict&&tries<3){await new Promise(r=>setTimeout(r,500+Math.random()*800));continue}fails++;toast("儲存失敗："+((e&&e.message)||e));break}}
   saving=false;showSync();refreshSafe();if(Object.keys(pend).length&&!fails)flush()}
 function applyRemote(m){let o={},th=null,kn={},od={},rvR=null;
   for(const [k,v] of [...Object.entries(m||{}),...Object.entries(pend)]){ /* unsaved local changes win */
     if(k.startsWith("words/"))o[k.slice(6)]=v;else if(k==="meta/themes")th=v.themes;else if(k==="meta/known")kn={...(v.ids||{})};else if(k==="meta/order")od={words:v.words,phrases:v.phrases};else if(k==="meta/review")rvR=v.items}
-  OV=o;THEMES_OV=th;KNOWN=kn;ORDER=od;cacheLocal();if(rvR)rvAbsorb(rvR)}
+  OV=o;THEMES_OV=th;KNOWN=kn;ORDER=od;cacheLocal();if(rvR)rvAbsorb(rvR);if(typeof secAbsorb==="function")secAbsorb({...(m||{}),...pend})}
 function saveWord(w){OV[w.id]={data:w};write("words/"+w.id,{data:w,t:Date.now()})}
 function deleteWord(id){OV[id]={deleted:true};write("words/"+id,{deleted:true,t:Date.now()})}
 function saveThemes(list){THEMES_OV=list;write("meta/themes",{themes:list,t:Date.now()})}
 function saveKnown(){write("meta/known",{ids:KNOWN,t:Date.now()})}
 let toastT;function toast(m){let t=document.querySelector(".toast");if(!t){t=document.createElement("div");t.className="toast";document.body.appendChild(t)}t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
-function refresh(){rebuild();draw();if(!sheet.hidden&&st.cur)renderSheet()}
+function refresh(){rebuild();draw();if(!sheet.hidden&&st.cur)renderSheet();if(typeof secRefresh==="function")secRefresh()}
 
 /* ---------- editors ---------- */
 const ed=document.getElementById("ed"), edb=document.getElementById("edbody");
@@ -534,7 +534,7 @@ document.getElementById("permform").addEventListener("submit",async e=>{e.preven
   msg.textContent="檢查中…";
   try{await S.setToken(t);msg.textContent=S.shared?"設定好了！其他裝置打開網站後也會自動可以編輯、同步。":"設定好了！（分享給其他裝置失敗，其他裝置要各自貼）";document.getElementById("permtok").value="";permLabel();showSync();setTimeout(()=>{perm.hidden=true},S.shared?2200:3000);pullNow()}
   catch(err){msg.textContent=(err&&err.message)||String(err)}});
-function refreshSafe(){rebuild();draw();if(!sheet.hidden&&st.cur)renderSheet();if(typeof RV!=="undefined"&&!RV&&!rv.hidden)rvSetup()}
+function refreshSafe(){rebuild();draw();if(!sheet.hidden&&st.cur)renderSheet();if(typeof secRefresh==="function")secRefresh();if(typeof RV!=="undefined"&&!RV&&!rv.hidden)rvSetup()}
 
 /* ---------- search highlighter: wrap the search words in <mark> inside rendered text ---------- */
 function markQ(root){const q=st.q.trim();if(!q||!root)return;const ql=q.toLowerCase();
@@ -767,10 +767,6 @@ const rv=document.getElementById("rv");
 const RVKINDS=[["word","單字"],["phrase","片語"],["sent","句子"]];
 const RVMODES=[["card","🃏","韓→中","看韓文想中文意思，再翻面對答案"],["zk","🔁","中翻韓","看中文想韓文怎麼說，再翻面對答案"],["listen","🎧","聽寫","聽語音，自己打出聽到的韓文"],["fill","✏️","填空","例句挖掉一個地方，自己打出該填的韓文"],["type","⌨️","打字（中翻韓）","看中文，自己打出韓文"],["mix","🎲","綜合測驗","每題隨機換成上面五種方式之一"]];
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function setSect(s){const on=s==="rv";if(on&&AP.on)apStop();document.body.classList.toggle("rvmode",on);rv.hidden=!on;
-  document.querySelectorAll(".sect [data-sect]").forEach(b=>{if(b.dataset.sect===s)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
-  if(on){closeSheet();rvDraw()}scrollTo(0,0);syncHist()}
-document.querySelector(".sect").addEventListener("click",e=>{const b=e.target.closest("[data-sect]");if(b&&!b.disabled)setSect(b.dataset.sect)});
 
 /* a fill-in-the-blank needs an example whose highlighted part (hl) really appears in the sentence */
 const rvCz=e=>{if(!e||!e.ko)return null;const h=(e.hl||[]).filter(x=>x&&e.ko.includes(x)).sort((a,b)=>b.length-a.length)[0];return h?{ko:e.ko,zh:e.zh||"",hl:e.hl,gap:h,aud:e.audio||null}:null};
@@ -814,9 +810,9 @@ function rvSetup(){const o=rvo;
   ${items.length?`<p class="rvinfo">這個範圍有 ${items.length} 題（${esc(kn)}${o.mode==="listen"?"，有語音的":o.mode==="fill"?"，有例句可以挖空的":""}）：${s.due?`${s.due} 題該複習了${s.miss?`（其中 ${s.miss} 題上次沒記住）`:""}、`:""}${s.nw} 題還沒複習過。${s.due?"會先出沒記住的和該複習的。":""}</p>
   <button class="aigo rvgo" type="button" data-rvgo="1">開始複習</button>`:`<p class="rvempty">這個範圍沒有可以這樣複習的${esc(kn)}</p>`}`}
 
-function rvStart(items){if(!items.length)return;
+function rvStart(items,mode){if(!items.length)return;
   const pool=rvItems({...rvo,mode:"card"}),all=rvItems({...rvo,sc:{},mode:"card"},["word","phrase","sent"]);
-  RV={mode:rvo.mode,queue:items.slice(),total:items.length,first:{},okN:0,pool,all,cur:null,flip:false,pick:null};
+  RV={mode:mode||rvo.mode,queue:items.slice(),total:items.length,first:{},okN:0,pool,all,cur:null,flip:false,pick:null};
   rvNext()}
 /* no sound plays by itself: every recording starts only when its button or the Korean text is tapped */
 function rvNext(){const it=RV.cur=RV.queue.shift()||null;RV.flip=false;RV.pick=null;RV.opts=null;RV.q=null;
@@ -913,7 +909,7 @@ function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"
 function addedOf(w){if(w.added)return w.added;if(/^u[0-9a-z]{7,9}$/.test(w.id)){const t=parseInt(w.id.slice(1),36);if(t>1.6e12&&t<4e12)return ymd(new Date(t))}return ""}
 const RCK=LS+"-seen";let RCS={};try{RCS=JSON.parse(localStorage.getItem(RCK)||"{}")||{}}catch(e){}
 const RCDAYS=7;
-function rcList(){return WORDS.map(w=>[w,addedOf(w)]).filter(x=>x[1]).sort((a,b)=>a[1]<b[1]?1:a[1]>b[1]?-1:0)}
+function rcList(){const d=new Date();d.setDate(d.getDate()-(RCDAYS-1));const lim=ymd(d);return WORDS.map(w=>[w,addedOf(w)]).filter(x=>x[1]&&x[1]>=lim).sort((a,b)=>a[1]<b[1]?1:a[1]>b[1]?-1:0)}
 function rcIsNew(w,a){if(RCS[w.id])return false;const d=new Date();d.setDate(d.getDate()-(RCDAYS-1));return a>=ymd(d)}
 function rcSeen(id){if(RCS[id])return;RCS[id]=1;try{localStorage.setItem(RCK,JSON.stringify(RCS))}catch(e){}rcBadge();if(!npanel.hidden)rcPanel();if(st.recent&&sheet.hidden===false){const r=document.querySelector(`#out .rcw[data-rc="${CSS.escape(id)}"]`);if(r)r.classList.remove("un")}}
 function rcAllSeen(){rcList().forEach(([w])=>RCS[w.id]=1);try{localStorage.setItem(RCK,JSON.stringify(RCS))}catch(e){}rcBadge();rcPanel();if(st.recent)draw()}
@@ -924,8 +920,8 @@ function rcTags(w){const t=w.tags.topics.filter(x=>TNAMES.has(x.theme));
 function rcTk(w){const t=w.tags.topics.find(x=>TNAMES.has(x.theme));return t?t.theme:"__none"}
 function rcRow(w,a){const z=w.meanings.map(m=>m.zh).filter(Boolean).join("；");
   return `<div class="rcw${rcIsNew(w,a)?" un":""}" role="button" tabindex="0" data-rc="${esc(w.id)}"><div class="l1"><span class="dot"></span><span class="k">${esc(w.word)}</span><span class="z">${esc(z)}</span></div><div class="tags">${rcTags(w)}</div></div>`}
-function rcPanel(){const L=rcList(),top=L.slice(0,6),un=L.some(([w,a])=>rcIsNew(w,a));
-  npanel.innerHTML=`<div class="nh"><b>最近新增</b>${un?`<button class="nlink" type="button" data-rcread="1">全部標為已讀</button>`:""}</div><div>${top.length?top.map(([w,a])=>rcRow(w,a)).join(""):`<div class="rcw" style="cursor:default;color:var(--muted)">還沒有單字</div>`}</div>${L.length>top.length?`<button class="nlink nf" type="button" data-rcall="1">看全部 ›</button>`:""}`}
+function rcPanel(){const L=rcList(),top=L,un=L.some(([w,a])=>rcIsNew(w,a));
+  npanel.innerHTML=`<div class="nh"><b>最近 7 天新增</b>${un?`<button class="nlink" type="button" data-rcread="1">全部標為已讀</button>`:""}</div><div>${top.length?top.map(([w,a])=>rcRow(w,a)).join(""):`<div class="rcw" style="cursor:default;color:var(--muted)">最近 7 天沒有新增的字</div>`}</div>${L.length>top.length?`<button class="nlink nf" type="button" data-rcall="1">看全部 ›</button>`:""}`}
 function rcOpenPanel(o){npanel.hidden=!o;nbell.setAttribute("aria-expanded",o);if(o)rcPanel()}
 function rcDay(a){const t=new Date(),y=new Date();y.setDate(t.getDate()-1);const md=+a.slice(5,7)+"/"+ +a.slice(8,10);
   return a===ymd(t)?"今天 "+md:a===ymd(y)?"昨天 "+md:(a.slice(0,4)!==String(t.getFullYear())?a.slice(0,4)+"/":"")+md}
@@ -940,7 +936,7 @@ function rcRetBtn(){const x=RCST[RCST.length-1];if(!x)return "";const l=rcLabel(
 function rcBack(){const x=RCST.pop();if(!x)return;if(!sheet.hidden){sheet.hidden=true;document.body.classList.remove("locked")}
   RET=x.ret;Object.assign(st,{recent:x.recent,theme:x.theme,sub:x.sub,pos:x.pos,kf:x.kf,view:x.view,q:x.q});document.getElementById("q").value=x.q;draw();scrollTo(0,x.y)}
 /* leaving the 單字 page for a bell jump: from 複習 there is no place to keep, so just switch */
-function rcLeave(){rcOpenPanel(false);if(document.body.classList.contains("rvmode")){setSect("word");return}if(!sheet.hidden){sheet.hidden=true;document.body.classList.remove("locked")}rcPush()}
+function rcLeave(){rcOpenPanel(false);if(SECT!=="word"){setSect("word");return}if(!sheet.hidden){sheet.hidden=true;document.body.classList.remove("locked")}rcPush()}
 function rcGoAll(){if(st.recent&&!st.q.trim()&&sheet.hidden){rcOpenPanel(false);scrollTo(0,0);return}rcLeave();RET=null;st.q="";document.getElementById("q").value="";st.recent=true;st.theme=null;st.sub=null;st.pos=null;st.kf=null;st.view="word";draw();scrollTo(0,0)}
 /* returns true when it handled the click (rows and tags in the panel or on the 看全部 page) */
 function rcClick(e){const t=e.target;
@@ -960,6 +956,215 @@ document.addEventListener("click",e=>{if(!npanel.hidden&&!e.target.closest("#npa
 rcBadge();
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!npanel.hidden){rcOpenPanel(false);return}
   const r=e.target.closest&&e.target.closest("[data-rc],[data-rcth]");if(r&&(e.key==="Enter"||e.key===" ")){e.preventDefault();rcClick({target:r})}});
+/* ---------- 首頁、背單字、閱讀・聽力 (2026-12-21) ----------
+   Sections: home (hub: 繼續背單字 + tiles 單字片語｜文法｜複習 + 閱讀・聽力 box), word (the old notebook = 查詢), rv (複習),
+   study (背單字: a theme cut into small packs, Chinese covered, ★ phrases only, lean card), media (閱讀・聽力: articles / videos / podcasts).
+   Synced like the other edits: meta/star {map:{<word id>:[phrase ids]}} (which phrases to learn; a word not in the map = its first phrase),
+   meta/study {prog:{<range key>:{ids:{<word id>:1},t}}} (which words of a range are done), meta/media {items:[…]} (filled by Claude). */
+var SECT="word";
+var hub=document.getElementById("hub"),stEl=document.getElementById("study"),mdEl=document.getElementById("media"),secbar=document.getElementById("secbar"),stc=document.getElementById("stc");
+var ICO={back:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`,x:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
+  prev:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`,next:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`};
+var lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||"null");return v==null?d:v}catch(e){return d}};
+var lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+var STAR=lsGet("kr-star",{}),STP=lsGet("kr-study-v1",{size:8,cover:true,prog:{}}),MEDIA=lsGet("kr-media",[]);
+if(!STP.prog)STP.prog={};if(![5,8,10].includes(STP.size))STP.size=8;if(STP.cover==null)STP.cover=true;
+function secAbsorb(m){ /* called from applyRemote with the merged map (remote + unsaved local) */
+  if(!STP)return; /* the very first load runs before this block */
+  const s=m["meta/star"];if(s&&s.map){STAR=s.map;lsSet("kr-star",STAR)}
+  const md=m["meta/media"];if(md&&Array.isArray(md.items)){MEDIA=md.items;lsSet("kr-media",MEDIA)}
+  const p=m["meta/study"];if(p&&p.prog){let mine=false;for(const [k,v] of Object.entries(p.prog)){const o=STP.prog[k];if(!o||(v.t||0)>=(o.t||0))STP.prog[k]=v}
+    for(const [k,v] of Object.entries(STP.prog))if(!p.prog[k]||(v.t||0)>(p.prog[k].t||0))mine=true;lsSet("kr-study-v1",STP);if(mine)stSync()}}
+function stSync(){lsSet("kr-study-v1",STP);if(S.token)write("meta/study",{prog:STP.prog,t:Date.now()})}
+function saveStar(){lsSet("kr-star",STAR);write("meta/star",{map:STAR,t:Date.now()})}
+function saveMedia(){lsSet("kr-media",MEDIA);write("meta/media",{items:MEDIA,t:Date.now()})}
+
+/* ★ phrases: the ones picked on the word page; a word nobody picked for = its first phrase (of this theme) */
+function starIds(w,tk){if(Array.isArray(STAR[w.id]))return STAR[w.id].filter(id=>w.phrases.some(p=>p.id===id));
+  const pool=(tk?themePhrases(w,tk):w.phrases).filter(p=>p.phrase);const p=pool[0]||w.phrases.find(p=>p.phrase);return p?[p.id]:[]}
+var stars=(w,tk)=>{const ids=starIds(w,tk);return w.phrases.filter(p=>ids.includes(p.id))};
+var starBtn=(w,p,tk)=>{const on=starIds(w,tk).includes(p.id);return `<button class="star${on?" on":""}" type="button" data-star="${esc(p.id)}" aria-pressed="${on}" aria-label="${on?"不背這個片語":"背這個片語"}">${on?"★":"☆"}</button>`};
+function toggleStar(wid,pid,tk){const w=WORDS.find(x=>x.id===wid);if(!w)return;const cur=starIds(w,tk);
+  STAR[wid]=cur.includes(pid)?cur.filter(x=>x!==pid):[...cur,pid];saveStar();toast(STAR[wid].includes(pid)?"背單字時會出現這個片語":"背單字時不出現這個片語")}
+
+/* ---------- sections ---------- */
+function setSect(s){if(s!=="rv"&&s!=="word"&&s!=="study"&&s!=="media")s="home";if(AP.on&&s!=="word")apStop();
+  if(s!=="word"&&!sheet.hidden){sheet.hidden=true;document.body.classList.remove("locked")}
+  if(s!=="study")stCardClose(true);
+  SECT=s;["home","rv","study","media"].forEach(k=>document.body.classList.toggle(k==="home"?"hubmode":k==="rv"?"rvmode":k==="study"?"stmode":"mdmode",s===k));
+  rv.hidden=s!=="rv";hub.hidden=s!=="home";stEl.hidden=s!=="study";mdEl.hidden=s!=="media";
+  if(s==="word")draw();
+  secDraw();scrollTo(0,0);syncHist()}
+function secBar(){const t=(SECT==="study"&&STU.view)||(SECT==="media"&&MD.cur)?null:{rv:"複習",study:"背單字",media:"閱讀・聽力"}[SECT];secbar.hidden=!t;if(!t)return;
+  secbar.innerHTML=`<button class="crumbback" type="button" data-hub="1">${ICO.back}首頁</button><span class="crumb"><b>${t}</b></span>`}
+function secDraw(){secBar();if(SECT==="home")hubDraw();else if(SECT==="rv")rvDraw();else if(SECT==="study")stDraw();else if(SECT==="media")mdDraw()}
+function secRefresh(){if(!STP)return;if(SECT==="home")hubDraw();else if(SECT==="study"){stDraw();if(!stc.hidden)stCardDraw()}else if(SECT==="media")mdDraw()}
+secbar.addEventListener("click",e=>{if(e.target.closest("[data-hub]"))setSect("home")});
+document.getElementById("themes").addEventListener("click",e=>{if(e.target.closest("[data-hub]")){e.stopPropagation();setSect("home")}},true);
+
+/* ---------- 首頁 ---------- */
+function hubDraw(){const c=stContinue(),n=WORDS.length,ms=mdSorted().slice(0,3);
+  hub.innerHTML=`<button class="stgo" type="button" data-stcont="1"><span class="ic" aria-hidden="true">🧠</span><span class="tx"><b>${c?"繼續背單字":"開始背單字"}</b><small>${c?esc(c.r.name)+"：第 "+(c.i+1)+" 包／共 "+c.n+" 包":"一次一小包，中文先遮住"}</small></span>${ICO.next}</button>
+  <div class="htiles"><button class="htile" type="button" data-go="word"><span class="ic" aria-hidden="true">📖</span><b>單字<br>片語</b><small>${n} 個字</small></button>
+  <button class="htile off" type="button" disabled><span class="ic" aria-hidden="true">✏️</span><b>文法</b><small>準備中</small></button>
+  <button class="htile" type="button" data-go="rv"><span class="ic" aria-hidden="true">🔁</span><b>複習</b><small>單字卡・打字</small></button></div>
+  <div class="mdbox"><div class="mdh"><b>閱讀・聽力</b><button class="nlink" type="button" data-go="media">${MEDIA.length?"看全部 ›":"打開 ›"}</button></div>
+  ${ms.length?ms.map(mdCard).join(""):`<p class="mdempty">看到想學的文章、影片或 Podcast，把連結丟給 Claude（或按「打開 › ＋ 新增」），就會整理好放在這裡。</p>`}</div>`}
+hub.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){setSect(g.dataset.go);return}
+  if(e.target.closest("[data-stcont]")){const c=stContinue();setSect("study");if(c){STU={view:"pack",key:c.r.key,i:c.i};stDraw();scrollTo(0,0);syncHist()}return}
+  const m=e.target.closest("[data-md]");if(m){setSect("media");MD.cur=m.dataset.md;mdDraw();scrollTo(0,0);syncHist()}});
+
+/* ---------- 背單字 ---------- */
+var STU={view:null,key:null,i:0}; /* view: null = choose a range, "pack" = a pack's list, "end" = pack finished */
+var STRECENT=30;
+function stRanges(){const out=[],d=new Date();d.setDate(d.getDate()-(STRECENT-1));const lim=ymd(d);
+  const rec=WORDS.map(w=>[w,addedOf(w)]).filter(x=>x[1]&&x[1]>=lim).sort((a,b)=>a[1]<b[1]?1:a[1]>b[1]?-1:0).map(x=>x[0]);
+  if(rec.length)out.push({key:"__recent",name:"最近新增",ko:"",sub:`最近 ${STRECENT} 天`,tk:null,words:rec});
+  THEMES.filter(t=>t.words.length).forEach(t=>{const order=[...t.subs];const ws=t.words.map((w,i)=>[w,i,order.indexOf(subOf(w,t.key))]).map(x=>[x[0],x[1],x[2]<0?999:x[2]]).sort((a,b)=>a[2]-b[2]||a[1]-b[1]).map(x=>x[0]);
+    out.push({key:t.key,name:t.virtual?"未分類":t.name,ko:t.ko||"",tk:t.key,words:ws})});return out}
+var stTk=(r,w)=>r.tk||rcTk(w);
+function stPacks(r){const n=STP.size,a=[];for(let i=0;i<r.words.length;i+=n)a.push(r.words.slice(i,i+n));return a}
+var stDoneIds=k=>(STP.prog[k]&&STP.prog[k].ids)||{};
+var stPackDone=(r,p)=>{const d=stDoneIds(r.key);return p.every(w=>d[w.id])};
+function stState(r){const ps=stPacks(r),i=ps.findIndex(p=>!stPackDone(r,p)),dn=Object.keys(stDoneIds(r.key)).filter(id=>r.words.some(w=>w.id===id)).length;return {ps,i,dn}}
+function stContinue(){let best=null;for(const r of stRanges()){const p=STP.prog[r.key];if(!p||!p.t)continue;const s=stState(r);if(s.i<0)continue;if(!best||p.t>best.t)best={r,i:s.i,n:s.ps.length,t:p.t}}return best}
+var stRange=k=>stRanges().find(r=>r.key===k)||null;
+function stMeanZh(w,tk){const m=tk?w.meanings.filter(m=>inT(m,tk)):[];return (m.length?m:w.meanings).map(m=>m.zh).filter(Boolean).join("；")}
+var cv=t=>`<span class="cv" role="button" tabindex="0">${esc(t)}</span>`;
+function stDraw(){if(SECT!=="study")return;secBar();const r=STU.key&&stRange(STU.key);if(!r)STU.view=null;
+  if(!STU.view){const rs=stRanges();
+    stEl.innerHTML=`<p class="sthint">挑一個範圍，一次背一小包。中文先遮住，自己想意思再點開；每個字只帶你打 ★ 的片語。</p>
+    <div class="stsize"><span>一包</span>${[5,8,10].map(n=>`<button class="tchip" type="button" data-stsize="${n}" aria-pressed="${STP.size===n}">${n}</button>`).join("")}<span>個字</span></div>
+    <div class="stlist">${rs.map(r=>{const s=stState(r),all=s.i<0,start=!s.dn;
+      return `<button class="strng" type="button" data-strng="${esc(r.key)}"><span class="n"><b>${r.key==="__recent"?"🔔 ":""}${esc(r.name)}</b>${r.ko?`<span class="ko">${esc(r.ko)}</span>`:""}
+      <small>${r.words.length} 個字・${r.sub?esc(r.sub)+"・":""}${all?"背完 ✓":start?"還沒開始":"背到第 "+(s.i+1)+" 包／共 "+s.ps.length+" 包"}</small>${s.dn?`<span class="bar1"><i style="width:${Math.round(100*s.dn/r.words.length)}%"></i></span>`:""}</span>
+      <span class="go">${all?"再背":start?"開始":"繼續"} ›</span></button>`}).join("")}</div>`;return}
+  const s=stState(r);if(STU.i>=s.ps.length)STU.i=Math.max(0,s.ps.length-1);const pk=s.ps[STU.i]||[];
+  const head=`<div class="sthead"><button class="crumbback" type="button" data-stback="1">${ICO.back}背單字</button><span class="crumb"><b>${esc(r.name)}</b>${r.ko?` <span class="tko">${esc(r.ko)}</span>`:""}</span>${STU.view==="pack"?`<button class="tbtn stcov" type="button" data-stcover="1" aria-pressed="${STP.cover}" style="margin-left:auto">${STP.cover?"中文遮住":"中文顯示"}</button>`:""}</div>`;
+  if(STU.view==="end"){const nx=s.ps.findIndex((p,i)=>i>STU.i&&!stPackDone(r,p)),nx2=nx<0?s.ps.findIndex(p=>!stPackDone(r,p)):nx;
+    stEl.innerHTML=head+`<div class="stend"><div class="big">🎉</div><h2>第 ${STU.i+1} 包背完了</h2><p class="ko">${pk.map(w=>esc(w.word)).join(", ")}</p></div>
+    <div class="stbtns"><button class="aigo" type="button" data-stquiz="1">考一下這 ${pk.length} 個字（單字卡）</button>
+    <button class="stb" type="button" data-stagain="1">再看一次這包</button>
+    ${nx2>=0?`<button class="stb" type="button" data-stpack="${nx2}">${nx2===STU.i+1?"下一包":"去第 "+(nx2+1)+" 包"}（第 ${nx2+1} 包）›</button>`:`<p class="sthint" style="text-align:center">「${esc(r.name)}」全部背完了 👏</p>`}
+    <button class="stb mute" type="button" data-stback="1">今天先到這裡</button></div>`;return}
+  const dn=stDoneIds(r.key);
+  stEl.innerHTML=head+`<div class="sttools"><span class="lab">第幾包</span><div class="stpacks">${s.ps.map((p,i)=>`<button class="tchip" type="button" data-stpack="${i}" aria-pressed="${i===STU.i}">${i+1}${stPackDone(r,p)?" ✓":""}</button>`).join("")}</div></div>
+  <p class="sthint">${STP.cover?"點灰色格子看中文・":""}點單字看精簡卡・🔊 要自己按才會唸</p>
+  <div class="stpk${STP.cover?" cover":""}">${pk.map(w=>{const tk=stTk(r,w),ps=stars(w,tk);
+    return `<div class="stw${dn[w.id]?" done":""}" role="button" tabindex="0" data-stw="${esc(w.id)}"><div class="l"><span class="hw ko">${esc(w.word)}</span>${say(w.word,w.audio)}</div>
+    <div class="r"><div class="z">${cv(stMeanZh(w,tk))}</div>${ps.map(p=>`<div class="sp"><span class="s">★</span><span class="ko">${esc(yoFull(p))}</span>${say(yoFull(p),pAud(p))}${cv(p.zh||"")}</div>`).join("")}</div></div>`}).join("")}</div>
+  <button class="aigo stdone" type="button" data-stfin="1">這包背完了 ›</button>`;
+  prefetch(stEl)}
+stEl.addEventListener("click",e=>{const t=e.target,b=t.closest("button");
+  const c=t.closest(".cv");if(c&&STP.cover){c.classList.toggle("shown");return}
+  if(b&&b.dataset.stsize){STP.size=+b.dataset.stsize;lsSet("kr-study-v1",STP);stDraw();return}
+  if(b&&b.dataset.strng){const r=stRange(b.dataset.strng);if(!r)return;let s=stState(r);
+    if(s.i<0){STP.prog[r.key]={ids:{},t:Date.now()};stSync();s=stState(r)}
+    STU={view:"pack",key:r.key,i:Math.max(0,s.i)};stDraw();scrollTo(0,0);syncHist();return}
+  if(b&&b.dataset.stback){STU.view=null;stDraw();scrollTo(0,0);syncHist();return}
+  if(b&&b.dataset.stpack!=null){STU.view="pack";STU.i=+b.dataset.stpack;stDraw();scrollTo(0,0);syncHist();return}
+  if(b&&b.dataset.stcover){STP.cover=!STP.cover;lsSet("kr-study-v1",STP);stDraw();return}
+  if(b&&b.dataset.stfin){const r=stRange(STU.key),pk=stState(r).ps[STU.i]||[];const p=STP.prog[r.key]||(STP.prog[r.key]={ids:{}});
+    pk.forEach(w=>p.ids[w.id]=1);p.t=Date.now();stSync();STU.view="end";stDraw();scrollTo(0,0);syncHist();return}
+  if(b&&b.dataset.stagain){STU.view="pack";stDraw();scrollTo(0,0);syncHist();return}
+  if(b&&b.dataset.stquiz){stQuiz();return}
+  if(b)return;
+  const w=t.closest("[data-stw]");if(w)stCardOpen(w.dataset.stw)});
+stEl.addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const c=e.target.closest(".cv");if(c&&STP.cover){e.preventDefault();c.classList.toggle("shown");return}
+  const w=e.target.closest("[data-stw]");if(w&&e.target===w){e.preventDefault();stCardOpen(w.dataset.stw)}});
+function stPackNow(){const r=stRange(STU.key);if(!r)return null;const pk=stState(r).ps[STU.i]||[];return {r,pk}}
+/* 考一下這包: the words and their ★ phrases as 單字卡 (韓→中) in 複習 */
+function stQuiz(){const x=stPackNow();if(!x)return;const keys=new Set();x.pk.forEach(w=>{keys.add("w:"+w.id);starIds(w,stTk(x.r,w)).forEach(pid=>keys.add("p:"+w.id+":"+pid))});
+  const items=rvItems({...rvo,sc:{},mode:"card"},["word","phrase"]).filter(it=>keys.has(it.k));if(!items.length){toast("這包沒有可以考的");return}
+  setSect("rv");rvStart(shuf(items),"card");rvDraw()}
+
+/* lean card: meaning, ★ phrases, one example; prev/next inside the pack; 看完整單字頁 opens the normal word page on top */
+var STC=null;
+function stCardOpen(id){STC=id;stc.hidden=false;document.body.classList.add("locked");stCardDraw();stc.querySelector(".stc-in").scrollTop=0;syncHist()}
+function stCardClose(quiet){if(stc.hidden)return;stc.hidden=true;STC=null;if(sheet.hidden)document.body.classList.remove("locked");if(!quiet)syncHist()}
+function stCardDraw(){const x=stPackNow();const w=x&&WORDS.find(w=>w.id===STC);if(!w){stCardClose();return}
+  const tk=stTk(x.r,w),i=x.pk.findIndex(v=>v.id===w.id),mine=tk?w.meanings.filter(m=>inT(m,tk)):[],ms=mine.length?mine:w.meanings;
+  const exIds=new Set(ms.flatMap(m=>m.example_ids)),e1=w.examples.find(e=>e.ko&&exIds.has(e.id))||w.examples.find(e=>e.ko);
+  const ps=stars(w,tk),rest=w.phrases.length-ps.length,rl=w.synonyms.length+w.antonyms.length;
+  stc.querySelector(".stc-in").innerHTML=`<div class="stc-h"><span class="pg">第 ${STU.i+1} 包・${i+1}／${x.pk.length}</span>
+    <button class="round" type="button" data-stcp="-1" aria-label="上一個字"${i<=0?" disabled":""}>${ICO.prev}</button><button class="round" type="button" data-stcp="1" aria-label="下一個字"${i>=x.pk.length-1?" disabled":""}>${ICO.next}</button><button class="round" type="button" data-stcx="1" aria-label="關閉">${ICO.x}</button></div>
+  <div class="stcard"><div class="dhead"><span class="big"${sa(w.word,w.audio)}>${esc(w.word)}</span>${w.pronunciation?`<span class="pr">${esc(w.pronunciation)}</span>`:""}${say(w.word,w.audio)}${w.pos.length?`<span class="tg" style="margin-left:auto">${esc(w.pos.join("・"))}</span>`:""}</div>
+  <h3>意思</h3><ol class="mean">${ms.map(m=>`<li>${esc(m.zh)}</li>`).join("")}</ol>
+  <h3>★ 要背的片語</h3>${ps.length?ps.map(p=>`<div class="stph"><span class="t">${phx(p)}<span class="az">${esc(p.zh||"")}</span></span>${say(yoFull(p),pAud(p))}</div>`).join(""):`<p class="note">${w.phrases.length?"沒有打 ★ 的片語（在完整單字頁的片語分頁點 ☆ 就會出現在這裡）":"這個字還沒有片語"}</p>`}
+  ${e1?`<h3>例句</h3>${ex(e1)}`:""}
+  <button class="stfull" type="button" data-stfull="1"><span>看完整單字頁 ›</span><small>${[w.examples.length>1?"例句 "+w.examples.length:"",w.phrases.length?"片語 "+w.phrases.length:"",rl?"近反義 "+rl:""].filter(Boolean).join("・")}</small></button></div>`;
+  prefetch(stc)}
+stc.addEventListener("click",e=>{const b=e.target.closest("button");if(e.target===stc){stCardClose();return}if(!b)return;
+  if(b.dataset.stcx){stCardClose();return}
+  if(b.dataset.stcp){const x=stPackNow();const i=x.pk.findIndex(v=>v.id===STC)+ +b.dataset.stcp;if(x.pk[i]){STC=x.pk[i].id;stCardDraw();stc.querySelector(".stc-in").scrollTop=0}return}
+  if(b.dataset.stfull){const x=stPackNow();st.visible=x.pk.map(w=>[stTk(x.r,w),w.id]);const w=WORDS.find(v=>v.id===STC);openWord(stTk(x.r,w),STC)}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!stc.hidden&&sheet.hidden&&ed.hidden)stCardClose()});
+
+/* ---------- 閱讀・聽力 ---------- */
+var MD={cur:null,f:"all"};
+var ytId=u=>{const m=String(u||"").match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);return m?m[1]:null};
+var mdKind=x=>x.kind||(ytId(x.url)?"video":/podcast|spotify|soundcloud|podbbang/i.test(x.url||"")?"podcast":"article");
+var MDK={video:["影片","▶"],podcast:["Podcast","🎧"],article:["文章","📄"]};
+var mdSorted=()=>MEDIA.slice().sort((a,b)=>(b.added||"")<(a.added||"")?-1:(b.added||"")>(a.added||"")?1:0);
+var mdDate=a=>a?+a.slice(5,7)+"/"+ +a.slice(8,10):"";
+var safeUrl=u=>/^https?:\/\//i.test(u||"")?u:"";
+function mdThumb(x){const k=mdKind(x),y=ytId(x.url);return `<span class="mdth ${k}">${y?`<img src="https://i.ytimg.com/vi/${y}/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}<span class="i" aria-hidden="true">${MDK[k][1]}</span></span>`}
+function mdCard(x){const k=mdKind(x),n=(x.words||[]).length;
+  return `<button class="mdc" type="button" data-md="${esc(x.id)}">${mdThumb(x)}<span class="tx"><span class="tt"><span class="kind ${k}">${MDK[k][0]}</span>${esc(x.title||"（還沒有標題）")}</span>${x.ko?`<span class="ko sub">${esc(x.ko)}</span>`:""}
+  <small>${[mdDate(x.added),x.todo?"待整理":n?"單字 "+n:""].filter(Boolean).join("・")}</small></span></button>`}
+function mdRef(r){const w=WORDS.find(v=>v.id===r.w);let e=null;
+  if(w&&r.ex)e=[...w.examples,...w.phrases.flatMap(p=>p.examples)].find(x=>x.id===r.ex)||null;
+  if(!e&&r.ko)e={ko:r.ko,zh:r.zh||"",hl:r.hl||[],audio:null};
+  const p=w&&r.ph?w.phrases.find(x=>x.id===r.ph):null;
+  return `<div class="mdw"${w?` role="button" tabindex="0" data-mdw="${esc(w.id)}"`:""}><div class="h">${w?`<span class="hw ko">${esc(p?yoFull(p):w.word)}</span>${p?say(yoFull(p),pAud(p)):say(w.word,w.audio)}<span class="z">${esc(p?p.zh:w.meanings.map(m=>m.zh).filter(Boolean).join("；"))}</span>`:`<span class="hw ko">${esc(r.word||"")}</span><span class="z">${esc(r.wzh||"")}</span>`}</div>${e?ex(e):""}</div>`}
+function mdDraw(){if(SECT!=="media")return;secBar();const x=MD.cur&&MEDIA.find(v=>v.id===MD.cur);if(!x)MD.cur=null;
+  if(!x){const L=mdSorted().filter(v=>MD.f==="all"||(MD.f==="read"?mdKind(v)==="article":mdKind(v)!=="article"));
+    const c=f=>MEDIA.filter(v=>f==="all"||(f==="read"?mdKind(v)==="article":mdKind(v)!=="article")).length;
+    mdEl.innerHTML=`<div class="mdtools">${[["all","全部"],["read","閱讀"],["listen","聽力"]].map(([k,n])=>`<button class="tchip" type="button" data-mdf="${k}" aria-pressed="${MD.f===k}">${n}<small>${c(k)}</small></button>`).join("")}<button class="tbtn" type="button" data-mdadd="1" style="margin-left:auto">＋ 新增</button></div>
+    <div class="mdlist">${L.length?L.map(mdCard).join(""):`<p class="mdempty">${MEDIA.length?"這一類還沒有":"還沒有內容。看到想學的文章、影片或 Podcast，按「＋ 新增」貼上連結（或直接丟給 Claude），Claude 會補好標題、筆記和單字。"}</p>`}</div>`;return}
+  const k=mdKind(x),y=ytId(x.url),u=safeUrl(x.url);
+  mdEl.innerHTML=`<div class="sthead"><button class="crumbback" type="button" data-mdback="1">${ICO.back}閱讀・聽力</button><span class="kind ${k}">${MDK[k][0]}</span></div>
+  <h2 class="mdtt">${esc(x.title||"（還沒有標題）")}</h2>${x.ko?`<p class="ko mdko">${esc(x.ko)}</p>`:""}
+  ${y?`<div class="mdvid"><iframe src="https://www.youtube-nocookie.com/embed/${y}?playsinline=1&rel=0" title="${esc(x.title||"影片")}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`:""}
+  <div class="mdlinks">${u?`<a class="nlink" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${y?"在 YouTube 打開":k==="podcast"?"打開 Podcast":"打開原文"} ›</a>`:""}<span>${x.added?mdDate(x.added)+" 加入":""}</span></div>
+  ${x.todo?`<p class="mdtodo">待整理：跟 Claude 說「整理閱讀聽力」，就會補好標題、筆記和單字。${x.memo?`<br>你記下的：${esc(x.memo)}`:""}</p>`:""}
+  ${x.note?`<h3>筆記</h3><div class="mdnote">${esc(x.note).replace(/\n/g,"<br>")}</div>`:""}
+  ${(x.words||[]).length?`<h3>單字・片語</h3><div class="mdws">${x.words.map(mdRef).join("")}</div>`:""}
+  <button class="stb mute mddel" type="button" data-mddel="1">刪除這篇</button>`;
+  prefetch(mdEl)}
+mdEl.addEventListener("click",async e=>{const b=e.target.closest("button");
+  if(b&&b.dataset.mdf){MD.f=b.dataset.mdf;mdDraw();return}
+  if(b&&b.dataset.mdadd){mdAddOpen();return}
+  if(b&&b.dataset.mdback){MD.cur=null;mdDraw();scrollTo(0,0);syncHist();return}
+  if(b&&b.dataset.md){MD.cur=b.dataset.md;mdDraw();scrollTo(0,0);syncHist();return}
+  if(b&&b.dataset.mddel){const x=MEDIA.find(v=>v.id===MD.cur);if(!x)return;if(!(await ask(`刪除「${x.title||"這篇"}」？單字本裡的字不會被刪。`,"刪除")))return;
+    MEDIA=MEDIA.filter(v=>v.id!==x.id);saveMedia();MD.cur=null;mdDraw();syncHist();toast("已刪除");return}
+  if(b)return;const w=e.target.closest("[data-mdw]");if(w){const x=MEDIA.find(v=>v.id===MD.cur);
+    st.visible=(x.words||[]).map(r=>WORDS.find(v=>v.id===r.w)).filter(Boolean).map(v=>[rcTk(v),v.id]).filter((v,i,a)=>a.findIndex(z=>z[1]===v[1])===i);
+    const v=WORDS.find(z=>z.id===w.dataset.mdw);openWord(rcTk(v),v.id)}});
+mdEl.addEventListener("keydown",e=>{const w=e.target.closest("[data-mdw]");if(w&&e.target===w&&(e.key==="Enter"||e.key===" ")){e.preventDefault();w.click()}});
+var mdadd=document.getElementById("mdadd");
+function mdAddOpen(){document.getElementById("mdurl").value="";document.getElementById("mdmemo").value="";mdadd.hidden=false;setTimeout(()=>document.getElementById("mdurl").focus(),50)}
+document.getElementById("mdaddx").onclick=()=>mdadd.hidden=true;
+mdadd.addEventListener("click",e=>{if(e.target===mdadd)mdadd.hidden=true});
+document.getElementById("mdform").addEventListener("submit",e=>{e.preventDefault();const u=document.getElementById("mdurl").value.trim(),memo=document.getElementById("mdmemo").value.trim();
+  if(!/^https?:\/\/\S+$/i.test(u)){toast("請貼上完整的連結（https:// 開頭）");return}
+  let host="";try{host=new URL(u).hostname.replace(/^www\./,"")}catch(x){}
+  const x={id:"m"+Date.now().toString(36),url:u,added:ymd(new Date()),title:host?"待整理（"+host+"）":"待整理",todo:true,words:[],...(memo?{memo}:{})};x.kind=mdKind(x);
+  MEDIA=[x,...MEDIA];saveMedia();mdadd.hidden=true;MD.cur=null;MD.f="all";if(SECT!=="media")setSect("media");else mdDraw();
+  toast(S.token?"存好了，跟 Claude 說「整理閱讀聽力」就會補好":"存在這台裝置了（設定編輯權限才會同步）")});
+
+/* 單字頁「出自」: the articles / videos a word came from */
+function srcBox(w){const xs=MEDIA.filter(x=>(x.words||[]).some(r=>r.w===w.id));if(!xs.length)return "";
+  return `<div class="srcbox"><div class="lab">出自</div>${xs.map(x=>{const r=x.words.find(r=>r.w===w.id);let e=null;if(r.ex)e=[...w.examples,...w.phrases.flatMap(p=>p.examples)].find(v=>v.id===r.ex);if(!e&&r.ko)e={ko:r.ko,zh:r.zh||"",hl:r.hl||[]};
+    return `<button class="srcl" type="button" data-srcmd="${esc(x.id)}"><span class="kind ${mdKind(x)}">${MDK[mdKind(x)][0]}</span><b>${esc(x.title||"")}</b> ›</button>${e&&!r.ex?`<div class="srcs"><span class="ko">${mark(e.ko,e.hl)}</span><small>${esc(e.zh)}</small></div>`:""}`}).join("")}</div>`}
+document.getElementById("sbody").addEventListener("click",e=>{
+  const s=e.target.closest("[data-srcmd]");if(s){e.stopPropagation();const id=s.dataset.srcmd;setSect("media");MD.cur=id;mdDraw();scrollTo(0,0);syncHist();return}
+  const b=e.target.closest("[data-star]");if(b&&st.cur){e.stopPropagation();toggleStar(st.cur[1],b.dataset.star,st.cur[0]);renderSheet()}},true);
+
+function stBanner(){if(typeof STP=="undefined"||!STP)return "";const c=stContinue();return `<button class="stgo sm" type="button" data-stcont="1"><span class="ic" aria-hidden="true">🧠</span><span class="tx"><b>${c?"繼續背單字":"背單字"}</b><small>${c?esc(c.r.name)+"：第 "+(c.i+1)+" 包／共 "+c.n+" 包":"一次一小包，中文先遮住"}</small></span>${ICO.next}</button>`}
+document.getElementById("out").addEventListener("click",e=>{if(!e.target.closest("[data-stcont]"))return;e.stopPropagation();const c=stContinue();setSect("study");if(c){STU={view:"pack",key:c.r.key,i:c.i};stDraw();syncHist()}},true);
+setSect("home");
 /* 返回 by swiping right.
    Safari tab: Safari's own edge swipe does it. Every level (theme, search, word, jump from 其他意思) gets its own history entry,
    so Safari's preview shows the right page and one swipe = one step. No swipe of our own there (two gestures = two steps).
@@ -967,16 +1172,24 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!npanel.hidden){rcO
 const HSTD=navigator.standalone===true;
 var HGO=0,HQ=0;
 function modalOpen(){return document.body.classList.contains("prview")||[...document.querySelectorAll('[aria-modal="true"]')].some(m=>m.id!=="sheet"&&!m.hidden)||(typeof menu!=="undefined"&&!menu.hidden)}
-function navLevel(){if(document.body.classList.contains("rvmode"))return 0;return (st.theme||st.recent?1:0)+(RET?2:0)+RCST.length+(st.q.trim()?1:0)+(sheet.hidden?0:1)}
+function navLevel(){const sh=sheet.hidden?0:1;
+  if(SECT==="home")return sh;if(SECT==="rv")return 1+sh;
+  if(SECT==="study")return 1+(STU.view?1:0)+(stc.hidden?0:1)+sh;
+  if(SECT==="media")return 1+(MD.cur?1:0)+sh;
+  return 1+(st.theme||st.recent?1:0)+(RET?2:0)+RCST.length+(st.q.trim()?1:0)+sh}
 function canBack(){return navLevel()>0}
-function navBack(){if(modalOpen()||document.body.classList.contains("rvmode"))return false;
+function navBack(){if(modalOpen())return false;
   if(!sheet.hidden){closeSheet();return true}
+  if(SECT==="study"){if(!stc.hidden){stCardClose(true);return true}if(STU.view){STU.view=null;stDraw();scrollTo(0,0);return true}setSect("home");return true}
+  if(SECT==="media"){if(MD.cur){MD.cur=null;mdDraw();scrollTo(0,0);return true}setSect("home");return true}
+  if(SECT==="rv"){setSect("home");return true}
+  if(SECT==="home")return false;
   if(st.q.trim()){st.q="";document.getElementById("q").value="";draw();scrollTo(0,0);return true}
   if(RET&&(st.theme||st.recent)){goBack();return true}
   if(RCST.length){rcBack();return true}
   if(st.recent){RET=null;st.recent=false;draw();scrollTo(0,0);return true}
   if(st.theme){RET=null;st.theme=null;st.sub=null;st.pos=null;st.kf=null;st.org=false;draw();scrollTo(0,0);return true}
-  return false}
+  setSect("home");return true}
 const hD=()=>(history.state&&history.state.d)||0;
 function syncNow(){if(HSTD||HGO)return;try{const L=navLevel();let d=hD();
   if(L>d){while(d<L)history.pushState({d:++d},"")}else if(L<d){HGO=1;history.go(L-d)}}catch(e){}}

@@ -547,10 +547,104 @@ header.top{position:relative}
 .rcp .rcw{padding:10px 14px}
 .rcp .rcempty{color:var(--muted);text-align:center;padding:30px 0}
 .rccnt{color:var(--muted);font-size:.8rem;margin-left:6px}
+
+/* ---- 首頁 / 背單字 / 閱讀・聽力 (2026-12-21) ---- */
+body.hubmode .bar>:not(.srow2),body.hubmode #out,body.hubmode #foot{display:none!important}
+body.hubmode .bar{box-shadow:none;position:static}
+body.stmode .bar,body.stmode #out,body.stmode #foot,body.mdmode .bar,body.mdmode #out,body.mdmode #foot{display:none}
+.secbar{display:flex;align-items:center;gap:8px;padding:6px 0 10px}
+.stgo{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:16px;background:var(--accent);color:var(--surface);padding:12px 14px;margin-top:6px}
+.stgo .ic{font-size:1.6rem;line-height:1}.stgo .tx{flex:1;min-width:0;display:grid}.stgo b{font-size:1.05rem}.stgo small{opacity:.85;font-size:.82rem}
+.stgo svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.stgo.sm{margin:10px 0 0;padding:10px 14px}
+.htiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.htile{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:6px;min-height:118px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px}
+.htile:hover:not(:disabled){border-color:var(--accent)}
+.htile .ic{font-size:1.5rem;line-height:1}.htile b{font-size:1.1rem;color:var(--head);line-height:1.25}.htile small{font-size:.76rem;color:var(--muted)}
+.htile.off{opacity:.45;cursor:default;min-height:118px}
+.mdbox{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:14px}
+.mdh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.mdh b{font-size:1.05rem;color:var(--head)}
+.mdbox .mdc{border:0;padding:6px 0;background:none}
+.mdempty{color:var(--muted);font-size:.86rem;margin:4px 0}
+.sthint{color:var(--muted);font-size:.82rem;margin:4px 0 10px}
+.stsize{display:flex;align-items:center;gap:6px;margin-bottom:10px;font-size:.86rem;color:var(--muted)}
+.stlist{display:grid;gap:8px}
+.strng{display:flex;align-items:center;gap:10px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 14px;width:100%}
+.strng:hover{border-color:var(--accent)}
+.strng .n{flex:1;min-width:0;display:grid;gap:1px}.strng b{color:var(--head);font-size:1rem}.strng .ko{font-family:var(--ko);color:var(--accent);font-size:.84rem}
+.strng small{color:var(--muted);font-size:.8rem}.strng .go{color:var(--accent);font-weight:700;font-size:.9rem;flex:none}
+.bar1{display:block;height:4px;border-radius:2px;background:var(--line);width:min(180px,60%);margin-top:4px}.bar1 i{display:block;height:100%;border-radius:2px;background:var(--accent)}
+.sthead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.sttools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.sttools .lab{font-size:.8rem;color:var(--muted)}
+.stpacks{display:flex;gap:5px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;padding:2px 0}.stpacks::-webkit-scrollbar{display:none}.stpacks .tchip{flex:none}.stpacks .tchip{min-width:36px}
+.stcov[aria-pressed="true"]{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+.stpk{display:grid;gap:8px;margin-top:2px}
+.stw{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:9px 12px;cursor:pointer;min-width:0}
+.stw:hover{border-color:var(--accent)}
+.stw .l{display:flex;align-items:center;gap:8px;flex:none;min-width:104px}
+.stw .hw{font-size:1.3rem;font-weight:700;color:var(--head)}
+.stw .r{flex:1;min-width:0;display:grid;gap:3px}
+.stw .z{font-size:.95rem}
+.stw .sp{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;font-size:.86rem;color:var(--muted)}
+.stw .sp .s{color:#c9a227}.stw .sp .ko{color:var(--fg)}.stw .sp .say{width:24px;height:24px}.stw .sp .say svg{width:12px;height:12px}
+.stpk.cover .cv:not(.shown){background:var(--line);color:transparent;border-radius:6px;padding:0 4px;cursor:pointer;user-select:none;-webkit-user-select:none;display:inline-block;min-width:3em}
+.stpk.cover .cv:not(.shown):empty{display:none}
+.stdone{display:block;width:100%;margin-top:12px}
+.stend{text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px 14px}
+.stend .big{font-size:2.6rem}.stend h2{margin:4px 0;color:var(--head);font-size:1.25rem}.stend .ko{color:var(--muted);margin:4px 0 0}
+.stbtns{display:grid;gap:8px;margin-top:12px}
+.stb{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:10px;color:var(--accent);font-weight:700}
+.stb.mute{color:var(--muted)}
+.stc{position:fixed;inset:0;z-index:18;background:rgba(30,28,18,.45);display:flex;align-items:flex-end;justify-content:center}
+.stc-in{width:100%;max-width:640px;max-height:88vh;overflow-y:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:12px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+@media (min-width:700px){.stc{align-items:center}.stc-in{border-radius:20px}}
+.stc-h{display:flex;align-items:center;gap:6px;margin-bottom:8px}.stc-h .pg{flex:1;color:var(--muted);font-size:.86rem}
+.round{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--accent);display:grid;place-items:center;padding:0}
+.round:disabled{opacity:.35}.round svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.stcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:4px 16px 12px}
+.stcard .dhead{align-items:center}
+.stph{display:flex;align-items:center;gap:8px;border:1.5px solid #e3d39b;background:#fff8dc;border-radius:12px;padding:8px 10px;margin-top:6px}
+.stph .t{flex:1;min-width:0}.stph b{font-family:var(--ko);font-size:1.05rem;color:var(--head)}
+:root[data-theme="dark"] .stph{background:#2e2a1f;border-color:#4a4230}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .stph{background:#2e2a1f;border-color:#4a4230}}
+.stfull{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:0;border-top:1px dashed var(--line);background:none;padding:12px 0 2px;margin-top:10px;color:var(--accent);font-weight:700;text-align:left}
+.stfull small{color:var(--muted);font-weight:400;font-size:.8rem}
+.star{flex:none;border:0;background:none;font-size:1.25rem;line-height:1;color:#c9a227;padding:2px 4px}
+.star:not(.on){color:var(--muted);opacity:.7}
+.sthint2{color:var(--muted);font-size:.8rem;margin:10px 0 0}
+.mdtools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.mdlist{display:grid;gap:8px}
+.mdc{display:flex;gap:11px;align-items:center;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:9px}
+.mdc:hover{border-color:var(--accent)}
+.mdth{position:relative;flex:none;width:104px;height:60px;border-radius:9px;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#6b6440,#a89e64)}
+.mdth.video{background:linear-gradient(135deg,#2d3a2a,#5a6a45)}.mdth.podcast{background:linear-gradient(135deg,#4d4370,#8577b0)}
+.mdth img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.mdth .i{position:relative;color:#fff;font-size:1.3rem;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.mdc .tx{flex:1;min-width:0;display:grid;gap:1px}.mdc .tt{font-weight:700;color:var(--head);font-size:.95rem;line-height:1.35}
+.mdc .sub{color:var(--muted);font-size:.84rem}.mdc small{color:var(--muted);font-size:.78rem}
+.kind{display:inline-block;font-size:.7rem;padding:0 6px;border-radius:5px;background:var(--accent-soft);color:var(--accent);font-weight:700;margin-right:5px;vertical-align:1px}
+.kind.video{background:var(--warm-soft);color:var(--warm)}.kind.podcast{background:#e3dcf0;color:#5b4a8a}
+.mdtt{font-size:1.2rem;color:var(--head);margin:4px 0 0}.mdko{color:var(--muted);margin:0}
+.mdvid{position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#000;margin-top:10px}.mdvid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.mdlinks{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:var(--muted);font-size:.82rem}
+.mdlinks a{text-decoration:none}
+.mdtodo{background:var(--accent-soft);border-radius:10px;padding:8px 10px;font-size:.86rem;margin-top:10px}
+.mdnote{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.92rem}
+.mdws{display:grid;gap:8px}
+.mdw{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer}
+.mdw .h{display:flex;align-items:center;gap:8px}.mdw .hw{font-size:1.15rem;font-weight:700;color:var(--head)}.mdw .z{flex:1;min-width:0;font-size:.88rem}
+.mddel{display:block;margin:18px auto 0;padding:8px 16px}
+.mdform{display:grid;gap:8px}.mdform textarea{font:inherit;resize:vertical}
+.srcbox{margin-top:12px;border:1.5px solid #e3d39b;background:#fff8dc;border-radius:12px;padding:8px 12px}
+:root[data-theme="dark"] .srcbox{background:#2e2a1f;border-color:#4a4230}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .srcbox{background:#2e2a1f;border-color:#4a4230}}
+.srcbox .lab{font-size:.76rem;color:var(--muted);font-weight:700}
+.srcl{display:block;border:0;background:none;padding:4px 0;text-align:left;color:var(--accent);font-size:.92rem}
+.srcs{display:grid;font-size:.9rem;margin:0 0 4px}.srcs small{color:var(--muted)}
 </style>
 <div class="wrap">
   <header class="top"><h1>韓文學習</h1><span class="sync" id="sync">讀取中…</span><button class="nbell" id="nbell" type="button" aria-label="最近新增" aria-expanded="false" aria-haspopup="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bd" id="nbd" hidden></span></button><div class="npanel" id="npanel" hidden></div></header>
-  <nav class="sect" aria-label="功能"><button type="button" data-sect="word" aria-current="page">單字</button><button type="button" disabled title="準備中">文法</button><button type="button" data-sect="rv">複習</button></nav>
+  <nav class="sect" aria-label="功能" hidden><button type="button" data-sect="word" aria-current="page">單字</button><button type="button" disabled title="準備中">文法</button><button type="button" data-sect="rv">複習</button></nav>
+  <div class="secbar" id="secbar" hidden></div>
   <div class="bar">
     <div class="srow2"><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
       <input id="q" type="search" placeholder="搜尋單字或片語（韓文、中文）" autocomplete="off"></label>
@@ -562,9 +656,12 @@ header.top{position:relative}
     <div class="seg" id="pos" role="group" aria-label="詞性"></div>
     <div class="seg" id="kf" role="group" aria-label="學習進度" hidden></div>
   </div>
+  <section id="hub" hidden aria-label="首頁"></section>
   <div id="out"></div>
   <p class="foot" id="foot">新增或改過的句子還沒有預先做好的語音前，會先用瀏覽器內建語音。</p>
   <section id="rv" hidden aria-label="複習"></section>
+  <section id="study" hidden aria-label="背單字"></section>
+  <section id="media" hidden aria-label="閱讀・聽力"></section>
 </div>
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="單字內容">
   <div class="sheet-in">
@@ -578,6 +675,12 @@ header.top{position:relative}
     <div class="sbody" id="sbody"></div>
   </div>
 </div>
+<div class="stc" id="stc" hidden role="dialog" aria-label="精簡卡"><div class="stc-in"></div></div>
+<div class="askbg" id="mdadd" hidden role="dialog" aria-modal="true" aria-labelledby="mdaddttl"><div class="aibox">
+  <div class="aihead"><h2 id="mdaddttl">新增文章／影片／Podcast</h2><button class="x" type="button" id="mdaddx" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p class="aidesc">貼上連結就好。想記的字可以順手打，不打也沒關係，Claude 整理時會幫你挑。</p>
+  <form id="mdform" class="mdform"><input id="mdurl" class="sel" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" placeholder="https://…"><textarea id="mdmemo" class="sel" rows="3" placeholder="想記的字或句子（可以不填）"></textarea><button class="aigo" type="submit">存起來</button></form>
+</div></div>
 <div class="ed" id="ed" hidden role="dialog" aria-modal="true">
   <div class="ed-in">
     <div class="ehead"><button class="back" type="button" id="edcancel">取消</button><span class="ttl" id="edttl"></span><button class="save" type="button" id="edsave">儲存</button></div>
