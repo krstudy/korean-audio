@@ -151,7 +151,7 @@ function parts(w,tk){
       <h3>意思</h3><ol class="mean">${mine.map(m=>`<li>${esc(m.zh)} ${tTags(m.topics,tk)}</li>`).join("")}</ol>
       ${srcBox(w)}${rest.length?`<div class="other"><div class="lab">其他意思</div><ul>${rest.map(m=>`<li>${esc(m.zh)} ${tTags(m.topics,tk)}</li>`).join("")}</ul></div>`:""}
       ${exs.length?`<details class="fm" open><summary>例句（${exs.length}）</summary>${exs.map(ex).join("")}</details>`:""}`},
-    {k:"ph",n:"片語",c:phs.length,html:(phs.length?`<p class="sthint2">點 ☆ 選背單字時要背的片語（沒選的字用第一個）</p>`:"")+phs.map(ph=>`<div class="phc" id="ph-${esc(ph.id)}"><div class="pt">${phx(ph)}<span>${esc(ph.zh)}</span>${say(yoFull(ph),pAud(ph))}${starBtn(w,ph,tk)}</div>${phTopics(w,ph).length?`<div class="ptag">${tTags(phTopics(w,ph),tk)}</div>`:""}
+    {k:"ph",n:"片語",c:phs.length,html:(phs.length?`<p class="sthint2">點 ☆ 選背單字時要背的片語（沒選的字用第一個）</p>`:"")+phs.map(ph=>`<div class="phc" id="ph-${esc(ph.id)}"><div class="pt"><div class="ptx">${phx(ph)}<span>${esc(ph.zh)}</span></div><span class="pact">${say(yoFull(ph),pAud(ph))}${starBtn(w,ph,tk)}</span></div>${phTopics(w,ph).length?`<div class="ptag">${tTags(phTopics(w,ph),tk)}</div>`:""}
       ${ph.explanation?`<p style="margin:4px 0 6px;font-size:.88rem">${esc(ph.explanation)}</p>`:""}${ph.examples.length+ph.similar.length+ph.opposite.length?`<details class="fm sm"><summary>例句${ph.similar.length+ph.opposite.length?"・相似相反":""}</summary>${ph.examples.length&&ph.similar.length+ph.opposite.length?`<div class="sublab">例句</div>`:""}${ph.examples.map(ex).join("")}
       ${ph.similar.map(s=>relBox("sim","相似",s)).join("")}${ph.opposite.map(s=>relBox("opp","相反",s)).join("")}</details>`:""}</div>`).join("")||`<p class="note" style="padding-top:12px">還沒有片語</p>`},
     {k:"rel",n:"近反義",c:w.synonyms.length+w.antonyms.length,html:rels?`<div class="rels">${rels}</div>`:`<p class="note" style="padding-top:12px">還沒有近義詞或反義詞</p>`},
@@ -202,7 +202,7 @@ function draw0(){
   if(!th){
     st.theme=null;st.org=false;orgBar();T.innerHTML=`<button class="crumbback" type="button" data-hub="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>首頁</button><span class="crumb"><b>單字・片語</b></span>`;["pos","view","kf"].forEach(i=>document.getElementById(i).hidden=true);
     const cards=THEMES.filter(t=>!t.virtual||t.words.length);
-    out.innerHTML=stBanner()+`<div class="tgrid">${cards.map(t=>`<button class="tcard${t.virtual?" none":""}" type="button" data-open="${esc(t.key)}"><span class="tn">${esc(t.name)}</span>${t.ko?`<span class="tko">${esc(t.ko)}</span>`:""}<span class="tc">${t.words.length} 個字</span>${t.subs.length?`<span class="ts">${t.subs.map(esc).join("・")}</span>`:""}</button>`).join("")}</div>
+    out.innerHTML=stBanner()+`<div class="tgrid">${cards.map(t=>`<button class="tcard${t.virtual?" none":""}" type="button" data-open="${esc(t.key)}"><span class="tn">${esc(t.name)}</span><span class="tc">${t.words.length}</span>${t.ko?`<span class="tko">${esc(t.ko)}</span>`:""}${t.subs.length?`<span class="ts">${t.subs.map(esc).join("・")}</span>`:""}</button>`).join("")}</div>
 `;return;
   }
   const subs=th.subs;
@@ -210,7 +210,7 @@ function draw0(){
   const opts=subs.length?[null,...subs,...(unc?["未分類"]:[])]:[];
   if(st.sub&&!opts.includes(st.sub))st.sub=null;
   const inSub=w=>!st.sub||(st.sub==="未分類"?!subs.includes(subOf(w,th.key)):subOf(w,th.key)===st.sub);
-  T.innerHTML=rcRetBtn()+(RET?`<button class="retbtn" type="button" data-ret="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14l-5-5 5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>回到「${esc(RET.word)}」</button>`:"")+`<button class="crumbback" type="button" data-home="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>主題</button><span class="crumb"><b>${esc(th.name)}</b> <span class="tko">${esc(th.ko)}</span></span>${st.org?"":apBtnsH()}<button class="tbtn orgbtn" type="button" data-org="1" aria-pressed="${!!st.org}">${st.org?"完成":"整理"}</button>`+
+  T.innerHTML=rcRetBtn()+(RET?`<button class="retbtn" type="button" data-ret="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14l-5-5 5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>回到「${esc(RET.word)}」</button>`:"")+`<button class="crumbback" type="button" data-home="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>主題</button><span class="crumb"><b>${esc(th.name)}</b> <span class="tko">${esc(th.ko)}</span></span>${st.org?"":apBtnsH()}${st.org?`<button class="tbtn orgbtn" type="button" data-org="1" aria-pressed="true">完成</button>`:""}`+
     (opts.length?`<div class="subchips">${opts.map(s=>`<button class="tchip" type="button" data-sub="${esc(s??"")}" aria-pressed="${st.sub===s}">${esc(s??"全部")}<small>${th.words.filter(w=>s===null||(s==="未分類"?!subs.includes(subOf(w,th.key)):subOf(w,th.key)===s)).length}</small></button>`).join("")}</div>`:"");
   const pool=th.words.filter(w=>inSub(w)&&loose(w));posTabs(pool);
   const ws=th.words.filter(w=>inSub(w)&&match(w));
@@ -266,7 +266,7 @@ const menu=document.getElementById("menu"),menubtn=document.getElementById("menu
 const setMenu=o=>{menu.hidden=!o;menubtn.setAttribute("aria-expanded",o)};
 menubtn.onclick=e=>{e.stopPropagation();setMenu(menu.hidden)};
 document.addEventListener("click",e=>{if(!menu.hidden&&!e.target.closest(".menuwrap"))setMenu(false)});
-menu.onclick=e=>{const b=e.target.closest("button");if(!b)return;setMenu(false);if(b.dataset.themes)openThemeEditor();if(b.dataset.newword)openWordEditor(null);if(b.dataset.perm)openPerm()};
+menu.onclick=e=>{const b=e.target.closest("button");if(!b)return;setMenu(false);if(b.dataset.themes)openThemeEditor();if(b.dataset.newword)openWordEditor(null);if(b.dataset.perm)openPerm();if(b.dataset.orgm){if(SECT==="word"&&st.theme&&!st.recent){st.org=true;st.sel.clear();draw()}else toast("先進到一個主題，再按整理")}};
 document.getElementById("out").addEventListener("click",e=>{
   if(rcClick(e))return;
   const c=e.target.closest("[data-open]");if(c){st.recent=false;st.theme=c.dataset.open;st.sub=null;draw();scrollTo(0,0);return}
@@ -1005,7 +1005,7 @@ document.getElementById("themes").addEventListener("click",e=>{if(e.target.close
 /* ---------- 首頁 ---------- */
 function hubDraw(){const c=stContinue(),n=WORDS.length,ms=mdSorted().slice(0,3);
   hub.innerHTML=`<button class="stgo" type="button" data-stcont="1"><span class="ic" aria-hidden="true">🧠</span><span class="tx"><b>${c?"繼續背單字":"開始背單字"}</b><small>${c?esc(c.r.name)+"：第 "+(c.i+1)+" 包／共 "+c.n+" 包":"一次一小包，中文先遮住"}</small></span>${ICO.next}</button>
-  <div class="htiles"><button class="htile" type="button" data-go="word"><span class="ic" aria-hidden="true">📖</span><b>單字<br>片語</b><small>${n} 個字</small></button>
+  <div class="htiles"><button class="htile" type="button" data-go="word"><span class="ic" aria-hidden="true">📖</span><b>單字・片語</b><small>${n} 個字</small></button>
   <button class="htile off" type="button" disabled><span class="ic" aria-hidden="true">✏️</span><b>文法</b><small>準備中</small></button>
   <button class="htile" type="button" data-go="rv"><span class="ic" aria-hidden="true">🔁</span><b>複習</b><small>單字卡・打字</small></button></div>
   <div class="mdbox"><div class="mdh"><b>閱讀・聽力</b><button class="nlink" type="button" data-go="media">${MEDIA.length?"看全部 ›":"打開 ›"}</button></div>
