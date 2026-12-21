@@ -1009,8 +1009,9 @@ function hubDraw(){const c=stContinue(),n=WORDS.length,ms=mdSorted().slice(0,3);
   <button class="htile off" type="button" disabled><span class="ic" aria-hidden="true">✏️</span><b>文法</b><small>準備中</small></button>
   <button class="htile" type="button" data-go="rv"><span class="ic" aria-hidden="true">🔁</span><b>複習</b><small>單字卡・打字</small></button></div>
   <div class="mdbox"><div class="mdh"><b>閱讀・聽力</b><button class="nlink" type="button" data-go="media">${MEDIA.length?"看全部 ›":"打開 ›"}</button></div>
-  ${ms.length?ms.map(mdCard).join(""):`<p class="mdempty">看到想學的文章、影片或 Podcast，把連結丟給 Claude（或按「打開 › ＋ 新增」），就會整理好放在這裡。</p>`}</div>`}
+  ${ms.length?ms.map(mdCard).join(""):`<p class="mdempty">看到想學的文章、影片或 Podcast，點這裡按「＋ 新增」貼上連結（或直接丟給 Claude），就會整理好放在這裡。</p>`}</div>`}
 hub.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){setSect(g.dataset.go);return}
+  if(e.target.closest(".mdbox")&&!e.target.closest("[data-md]")){setSect("media");return}
   if(e.target.closest("[data-stcont]")){const c=stContinue();setSect("study");if(c){STU={view:"pack",key:c.r.key,i:c.i};stDraw();scrollTo(0,0);syncHist()}return}
   const m=e.target.closest("[data-md]");if(m){setSect("media");MD.cur=m.dataset.md;mdDraw();scrollTo(0,0);syncHist()}});
 
@@ -1127,7 +1128,7 @@ function mdDraw(){if(SECT!=="media")return;secBar();const x=MD.cur&&MEDIA.find(v
   <h2 class="mdtt">${esc(x.title||"（還沒有標題）")}</h2>${x.ko?`<p class="ko mdko">${esc(x.ko)}</p>`:""}
   ${y?`<div class="mdvid"><iframe src="https://www.youtube-nocookie.com/embed/${y}?playsinline=1&rel=0" title="${esc(x.title||"影片")}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`:""}
   <div class="mdlinks">${u?`<a class="nlink" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${y?"在 YouTube 打開":k==="podcast"?"打開 Podcast":"打開原文"} ›</a>`:""}<span>${x.added?mdDate(x.added)+" 加入":""}</span></div>
-  ${x.todo?`<p class="mdtodo">待整理：跟 Claude 說「整理閱讀聽力」，就會補好標題、筆記和單字。${x.memo?`<br>你記下的：${esc(x.memo)}`:""}</p>`:""}
+  ${x.todo?`<p class="mdtodo">待整理：跟 Claude 說「整理閱讀聽力」，就會補好標題、筆記和單字。${x.memo?`<span class="mdmemo"><b>你記下的：</b>${x.memo.split(/\n+/).map(l=>l.trim()).filter(Boolean).map(l=>`<span class="ko">${esc(l)}</span>`).join("")}</span>`:""}</p>`:""}
   ${x.note?`<h3>筆記</h3><div class="mdnote">${esc(x.note).replace(/\n/g,"<br>")}</div>`:""}
   ${(x.words||[]).length?`<h3>單字・片語</h3><div class="mdws">${x.words.map(mdRef).join("")}</div>`:""}
   <button class="stb mute mddel" type="button" data-mddel="1">刪除這篇</button>`;
@@ -1144,13 +1145,20 @@ mdEl.addEventListener("click",async e=>{const b=e.target.closest("button");
     const v=WORDS.find(z=>z.id===w.dataset.mdw);openWord(rcTk(v),v.id)}});
 mdEl.addEventListener("keydown",e=>{const w=e.target.closest("[data-mdw]");if(w&&e.target===w&&(e.key==="Enter"||e.key===" ")){e.preventDefault();w.click()}});
 var mdadd=document.getElementById("mdadd");
-function mdAddOpen(){document.getElementById("mdurl").value="";document.getElementById("mdmemo").value="";mdadd.hidden=false;setTimeout(()=>document.getElementById("mdurl").focus(),50)}
+var MDK0=null;
+function mdKindChips(){const u=document.getElementById("mdurl").value.trim(),auto=mdKind({url:u}),k=MDK0||auto;
+  document.getElementById("mdkinds").innerHTML=["video","article","podcast"].map(x=>`<button class="tchip" type="button" data-mdk="${x}" aria-pressed="${k===x}">${MDK[x][1]} ${MDK[x][0]}</button>`).join("")}
+function mdGrow(){const t=document.getElementById("mdmemo");t.style.height="auto";t.style.height=Math.max(t.scrollHeight+2,96)+"px"}
+function mdAddOpen(){document.getElementById("mdurl").value="";document.getElementById("mdmemo").value="";MDK0=null;mdKindChips();mdadd.hidden=false;mdGrow();setTimeout(()=>document.getElementById("mdurl").focus(),50)}
+document.getElementById("mdurl").addEventListener("input",()=>{if(!MDK0)mdKindChips()});
+document.getElementById("mdmemo").addEventListener("input",mdGrow);
+document.getElementById("mdkinds").addEventListener("click",e=>{const b=e.target.closest("[data-mdk]");if(!b)return;MDK0=b.dataset.mdk;mdKindChips()});
 document.getElementById("mdaddx").onclick=()=>mdadd.hidden=true;
 mdadd.addEventListener("click",e=>{if(e.target===mdadd)mdadd.hidden=true});
 document.getElementById("mdform").addEventListener("submit",e=>{e.preventDefault();const u=document.getElementById("mdurl").value.trim(),memo=document.getElementById("mdmemo").value.trim();
   if(!/^https?:\/\/\S+$/i.test(u)){toast("請貼上完整的連結（https:// 開頭）");return}
   let host="";try{host=new URL(u).hostname.replace(/^www\./,"")}catch(x){}
-  const x={id:"m"+Date.now().toString(36),url:u,added:ymd(new Date()),title:host?"待整理（"+host+"）":"待整理",todo:true,words:[],...(memo?{memo}:{})};x.kind=mdKind(x);
+  const x={id:"m"+Date.now().toString(36),url:u,added:ymd(new Date()),title:host?"待整理（"+host+"）":"待整理",todo:true,words:[],...(memo?{memo}:{})};x.kind=MDK0||mdKind(x);
   MEDIA=[x,...MEDIA];saveMedia();mdadd.hidden=true;MD.cur=null;MD.f="all";if(SECT!=="media")setSect("media");else mdDraw();
   toast(S.token?"存好了，跟 Claude 說「整理閱讀聽力」就會補好":"存在這台裝置了（設定編輯權限才會同步）")});
 

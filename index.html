@@ -633,7 +633,7 @@ body.stmode .bar,body.stmode #out,body.stmode #foot,body.mdmode .bar,body.mdmode
 .mdw{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer}
 .mdw .h{display:flex;align-items:center;gap:8px}.mdw .hw{font-size:1.15rem;font-weight:700;color:var(--head)}.mdw .z{flex:1;min-width:0;font-size:.88rem}
 .mddel{display:block;margin:18px auto 0;padding:8px 16px}
-.mdform{display:grid;gap:8px}.mdform textarea{font:inherit;resize:vertical}
+.mdform{display:grid;gap:6px}.mdform textarea{font:inherit;resize:none;overflow:hidden;min-height:96px;line-height:1.5}.mdl{font-size:.78rem;color:var(--muted);font-weight:700;margin-top:4px}.mdkinds{display:flex;gap:6px;flex-wrap:wrap}.mdbox{cursor:pointer}.mdmemo{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}.mdmemo .ko{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:1px 8px}
 .srcbox{margin-top:12px;border:1.5px solid #e3d39b;background:#fff8dc;border-radius:12px;padding:8px 12px}
 :root[data-theme="dark"] .srcbox{background:#2e2a1f;border-color:#4a4230}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .srcbox{background:#2e2a1f;border-color:#4a4230}}
@@ -679,7 +679,7 @@ body.stmode .bar,body.stmode #out,body.stmode #foot,body.mdmode .bar,body.mdmode
 <div class="askbg" id="mdadd" hidden role="dialog" aria-modal="true" aria-labelledby="mdaddttl"><div class="aibox">
   <div class="aihead"><h2 id="mdaddttl">新增文章／影片／Podcast</h2><button class="x" type="button" id="mdaddx" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <p class="aidesc">貼上連結就好。想記的字可以順手打，不打也沒關係，Claude 整理時會幫你挑。</p>
-  <form id="mdform" class="mdform"><input id="mdurl" class="sel" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" placeholder="https://…"><textarea id="mdmemo" class="sel" rows="3" placeholder="想記的字或句子（可以不填）"></textarea><button class="aigo" type="submit">存起來</button></form>
+  <form id="mdform" class="mdform"><label class="mdl">連結</label><input id="mdurl" class="sel" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" placeholder="https://…"><label class="mdl">類型（會自動判斷，也可以自己點）</label><div class="mdkinds" id="mdkinds"></div><label class="mdl">想記的字或句子（一行一個，可以不填）</label><textarea id="mdmemo" class="sel" rows="3" placeholder="例：&#10;봉투&#10;봉투 필요하세요?"></textarea><button class="aigo" type="submit">存起來</button></form>
 </div></div>
 <div class="ed" id="ed" hidden role="dialog" aria-modal="true">
   <div class="ed-in">
