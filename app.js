@@ -1119,15 +1119,24 @@ var mdUrl=t=>{t=String(t||"").trim();let m=t.match(/https?:\/\/[^\s<>"]+/i);if(m
 var mdSorted=()=>MEDIA.slice().sort((a,b)=>(b.added||"")<(a.added||"")?-1:(b.added||"")>(a.added||"")?1:0);
 var mdDate=a=>a?+a.slice(5,7)+"/"+ +a.slice(8,10):"";
 var safeUrl=u=>/^https?:\/\//i.test(u||"")?u:"";
-function mdThumb(x){const k=mdKind(x),y=ytId(x.url);return `<span class="mdth ${k}">${y?`<img src="https://i.ytimg.com/vi/${y}/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}<span class="i" aria-hidden="true">${MDK[k][1]}</span></span>`}
+function mdThumb(x){const k=mdKind(x),y=ytId(x.url);return `<span class="mdth ${k}"><span class="i" aria-hidden="true">${MDK[k][1]}</span></span>`}
 function mdCard(x){const k=mdKind(x),n=(x.words||[]).length;
   return `<button class="mdc" type="button" data-md="${esc(x.id)}">${mdThumb(x)}<span class="tx"><span class="tt"><span class="kind ${k}">${MDK[k][0]}</span>${esc(x.title||"（還沒有標題）")}</span>${x.ko?`<span class="ko sub">${esc(x.ko)}</span>`:""}
   <small>${[mdDate(x.added),x.todo?"待整理":n?"單字 "+n:""].filter(Boolean).join("・")}</small></span></button>`}
 function mdRef(r){const w=WORDS.find(v=>v.id===r.w);let e=null;
   if(w&&r.ex)e=[...w.examples,...w.phrases.flatMap(p=>p.examples)].find(x=>x.id===r.ex)||null;
-  if(!e&&r.ko)e={ko:r.ko,zh:r.zh||"",hl:r.hl||[],audio:null};
+  if(!e&&r.ko)e={ko:r.ko,zh:r.zh||"",hl:r.hl||[],audio:r.audio||null};
   const p=w&&r.ph?w.phrases.find(x=>x.id===r.ph):null;
   return `<div class="mdw"${w?` role="button" tabindex="0" data-mdw="${esc(w.id)}"`:""}><div class="h">${w?`<span class="hw ko">${esc(p?yoFull(p):w.word)}</span>${p?say(yoFull(p),pAud(p)):say(w.word,w.audio)}<span class="z">${esc(p?p.zh:w.meanings.map(m=>m.zh).filter(Boolean).join("；"))}</span>`:`<span class="hw ko">${esc(r.word||"")}</span><span class="z">${esc(r.wzh||"")}</span>`}</div>${e?ex(e):""}</div>`}
+/* 筆記: "## 標題", "・條列", indented / "→" lines = gray sub-line of the bullet above; Korean shown in Korean font */
+function mdNote(t){const ko=v=>esc(v).replace(/[가-힣][가-힣0-9 .?!,~]*[가-힣.?!]|[가-힣]/g,m=>`<span class="ko">${m}</span>`);
+  let h="",li=null;const end=()=>{if(li!==null){h+=`<ul>${li}</ul>`;li=null}};let item="";const push=()=>{if(item){li=(li||"")+`<li>${item}</li>`;item=""}};
+  for(const raw of String(t||"").split("\n")){const l=raw.replace(/\s+$/,"");
+    if(/^#{1,3}\s*/.test(l)){push();end();h+=`<h4>${ko(l.replace(/^#{1,3}\s*/,""))}</h4>`;continue}
+    if(/^\s*[・•\-]\s*/.test(l)&&!/^\s{2,}/.test(l)){push();if(li===null)li="";item=`<div>${ko(l.replace(/^\s*[・•\-]\s*/,""))}</div>`;continue}
+    if(item&&(/^\s{2,}\S/.test(l)||/^\s*→/.test(l))){item+=`<div class="sub">${ko(l.trim())}</div>`;continue}
+    push();end();if(l.trim())h+=`<p>${ko(l)}</p>`}
+  push();end();return h}
 function mdDraw(){if(SECT!=="media")return;secBar();const x=MD.cur&&MEDIA.find(v=>v.id===MD.cur);if(!x)MD.cur=null;
   if(!x){const L=mdSorted().filter(v=>MD.f==="all"||(MD.f==="read"?mdRead(v):!mdRead(v)));
     const c=f=>MEDIA.filter(v=>f==="all"||(f==="read"?mdRead(v):!mdRead(v))).length;
@@ -1139,7 +1148,7 @@ function mdDraw(){if(SECT!=="media")return;secBar();const x=MD.cur&&MEDIA.find(v
   ${y?`<div class="mdvid"><iframe src="https://www.youtube-nocookie.com/embed/${y}?playsinline=1&rel=0" title="${esc(x.title||"影片")}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`:""}
   <div class="mdlinks">${u?`<a class="nlink" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${y?"在 YouTube 打開":k==="podcast"?"打開 Podcast":"打開原文"} ›</a>`:""}<span>${x.added?mdDate(x.added)+" 加入":""}</span></div>
   ${x.todo?`<p class="mdtodo">待整理：跟 Claude 說「整理閱讀聽力」，就會補好標題、筆記和單字。${x.memo?`<span class="mdmemo"><b>你記下的：</b>${x.memo.split(/\n+/).map(l=>l.trim()).filter(Boolean).map(l=>`<span class="ko">${esc(l)}</span>`).join("")}</span>`:""}</p>`:""}
-  ${x.note?`<h3>筆記</h3><div class="mdnote">${esc(x.note).replace(/\n/g,"<br>")}</div>`:""}
+  ${x.note?`<h3>筆記</h3><div class="mdnote">${mdNote(x.note)}</div>`:""}
   ${(x.words||[]).length?`<h3>單字・片語</h3><div class="mdws">${x.words.map(mdRef).join("")}</div>`:""}
   <button class="stb mute mddel" type="button" data-mddel="1">刪除這篇</button>`;
   prefetch(mdEl)}
