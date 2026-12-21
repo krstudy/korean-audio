@@ -995,7 +995,7 @@ function setSect(s){if(s!=="rv"&&s!=="word"&&s!=="study"&&s!=="media")s="home";i
   rv.hidden=s!=="rv";hub.hidden=s!=="home";stEl.hidden=s!=="study";mdEl.hidden=s!=="media";
   if(s==="word")draw();
   secDraw();scrollTo(0,0);syncHist()}
-function secBar(){const t=(SECT==="study"&&STU.view)||(SECT==="media"&&MD.cur)?null:{rv:"複習",study:"背單字",media:"閱讀・聽力"}[SECT];secbar.hidden=!t;if(!t)return;
+function secBar(){const t=(SECT==="study"&&STU.view)||(SECT==="media"&&MD.cur)?null:{rv:"複習",study:"背單字",media:"情境"}[SECT];secbar.hidden=!t;if(!t)return;
   secbar.innerHTML=`<button class="crumbback" type="button" data-hub="1">${ICO.back}首頁</button><span class="crumb"><b>${t}</b></span>`}
 function secDraw(){secBar();if(SECT==="home")hubDraw();else if(SECT==="rv")rvDraw();else if(SECT==="study")stDraw();else if(SECT==="media")mdDraw()}
 function secRefresh(){if(!STP)return;if(SECT==="home")hubDraw();else if(SECT==="study"){stDraw();if(!stc.hidden)stCardDraw()}else if(SECT==="media")mdDraw()}
@@ -1008,8 +1008,7 @@ function hubDraw(){const c=stContinue(),n=WORDS.length,ms=mdSorted().slice(0,3);
   <div class="htiles"><button class="htile" type="button" data-go="word"><span class="ic" aria-hidden="true">📖</span><b>單字・片語</b><small>${n} 個字</small></button>
   <button class="htile off" type="button" disabled><span class="ic" aria-hidden="true">✏️</span><b>文法</b><small>準備中</small></button>
   <button class="htile" type="button" data-go="rv"><span class="ic" aria-hidden="true">🔁</span><b>複習</b><small>單字卡・打字</small></button></div>
-  <div class="mdbox"><div class="mdh"><b>閱讀・聽力</b><button class="nlink" type="button" data-go="media">${MEDIA.length?"看全部 ›":"打開 ›"}</button></div>
-  ${ms.length?ms.map(mdCard).join(""):`<p class="mdempty">看到想學的文章、影片或 Podcast，點這裡按「＋ 新增」貼上連結（或直接丟給 Claude），就會整理好放在這裡。</p>`}</div>`}
+  <button class="htile hwide" type="button" data-go="media"><span class="ic" aria-hidden="true">🎬</span><span class="tx"><b>情境</b><small>${MEDIA.length?MEDIA.length+" 篇・":""}影片、文章、Podcast、貼文</small></span>${ICO.next}</button>`}
 hub.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){setSect(g.dataset.go);return}
   if(e.target.closest(".mdbox")&&!e.target.closest("[data-md]")){setSect("media");return}
   if(e.target.closest("[data-stcont]")){const c=stContinue();setSect("study");if(c){STU={view:"pack",key:c.r.key,i:c.i};stDraw();scrollTo(0,0);syncHist()}return}
@@ -1113,7 +1112,7 @@ var mdAuto=u=>{u=String(u||"");if(!u)return null;
   return "article"};
 var mdKind=x=>x.kind||mdAuto(x.url)||"article";
 var mdRead=v=>{const k=mdKind(v);return k==="article"||k==="post"};
-var MDK={video:["影片","▶"],podcast:["Podcast","🎧"],article:["文章","📄"],post:["貼文","💬"]};
+var MDK={video:["影片","🎬"],podcast:["Podcast","🎧"],article:["文章","📄"],post:["貼文","💬"]};
 /* pull a link out of whatever was pasted ("看這個 https://…", "youtu.be/…") */
 var mdUrl=t=>{t=String(t||"").trim();let m=t.match(/https?:\/\/[^\s<>"]+/i);if(m)return m[0];m=t.match(/(?:^|\s)((?:[\w-]+\.)+[a-z]{2,}\/[^\s<>"]*)/i);return m?"https://"+m[1]:t};
 var mdSorted=()=>MEDIA.slice().sort((a,b)=>(b.added||"")<(a.added||"")?-1:(b.added||"")>(a.added||"")?1:0);
@@ -1143,7 +1142,7 @@ function mdDraw(){if(SECT!=="media")return;secBar();const x=MD.cur&&MEDIA.find(v
     mdEl.innerHTML=`<div class="mdtools">${[["all","全部"],["read","閱讀"],["listen","聽力"]].map(([k,n])=>`<button class="tchip" type="button" data-mdf="${k}" aria-pressed="${MD.f===k}">${n}<small>${c(k)}</small></button>`).join("")}<button class="tbtn" type="button" data-mdadd="1" style="margin-left:auto">＋ 新增</button></div>
     <div class="mdlist">${L.length?L.map(mdCard).join(""):`<p class="mdempty">${MEDIA.length?"這一類還沒有":"還沒有內容。看到想學的文章、影片或 Podcast，按「＋ 新增」貼上連結（或直接丟給 Claude），Claude 會補好標題、筆記和單字。"}</p>`}</div>`;return}
   const k=mdKind(x),y=ytId(x.url),u=safeUrl(x.url);
-  mdEl.innerHTML=`<div class="sthead"><button class="crumbback" type="button" data-mdback="1">${ICO.back}閱讀・聽力</button><span class="kind ${k}">${MDK[k][0]}</span><button class="tbtn" type="button" data-mdedit="1" style="margin-left:auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>編輯</button></div>
+  mdEl.innerHTML=`<div class="sthead"><button class="crumbback" type="button" data-mdback="1">${ICO.back}情境</button><span class="kind ${k}">${MDK[k][0]}</span><button class="tbtn" type="button" data-mdedit="1" style="margin-left:auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>編輯</button></div>
   <h2 class="mdtt">${esc(x.title||"（還沒有標題）")}</h2>${x.ko?`<p class="ko mdko">${esc(x.ko)}</p>`:""}
   ${y?`<div class="mdvid"><iframe src="https://www.youtube-nocookie.com/embed/${y}?playsinline=1&rel=0" title="${esc(x.title||"影片")}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`:""}
   <div class="mdlinks">${u?`<a class="nlink" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${y?"在 YouTube 打開":k==="podcast"?"打開 Podcast":"打開原文"} ›</a>`:""}<span>${x.added?mdDate(x.added)+" 加入":""}</span></div>

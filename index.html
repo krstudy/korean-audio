@@ -562,6 +562,7 @@ body.stmode .bar,body.stmode #out,body.stmode #foot,body.mdmode .bar,body.mdmode
 .htile:hover:not(:disabled){border-color:var(--accent)}
 .htile .ic{font-size:1.5rem;line-height:1}.htile b{font-size:1.1rem;color:var(--head);line-height:1.25}.htile small{font-size:.76rem;color:var(--muted)}
 .htile.off{opacity:.45;cursor:default;min-height:118px}
+.htile.hwide{flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;min-height:0;width:100%;margin-top:10px;padding:14px 12px}.htile.hwide .tx{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}.htile.hwide svg{width:20px;height:20px;flex:none;stroke:var(--muted);fill:none;stroke-width:2}
 .mdbox{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:14px}
 .mdh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.mdh b{font-size:1.05rem;color:var(--head)}
 .mdbox .mdc{border:0;padding:6px 0;background:none}
@@ -618,12 +619,12 @@ body.stmode .bar,body.stmode #out,body.stmode #foot,body.mdmode .bar,body.mdmode
 .mdc{display:flex;gap:11px;align-items:center;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:9px}
 .mdc:hover{border-color:var(--accent)}
 .mdth{position:relative;flex:none;width:104px;height:60px;border-radius:9px;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#6b6440,#a89e64)}
-.mdth.video{background:linear-gradient(135deg,#2d3a2a,#5a6a45)}.mdth.podcast{background:linear-gradient(135deg,#4d4370,#8577b0)}
+
 .mdth img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.mdth .i{position:relative;color:#fff;font-size:1.3rem;text-shadow:0 1px 4px rgba(0,0,0,.5)}
 .mdc .tx{flex:1;min-width:0;display:grid;gap:1px}.mdc .tt{font-weight:700;color:var(--head);font-size:.95rem;line-height:1.35}
 .mdc .sub{color:var(--muted);font-size:.84rem}.mdc small{color:var(--muted);font-size:.78rem}
 .kind{display:inline-block;font-size:.7rem;padding:0 6px;border-radius:5px;background:var(--accent-soft);color:var(--accent);font-weight:700;margin-right:5px;vertical-align:1px}
-.kind.video{background:var(--warm-soft);color:var(--warm)}.mdnote h4{margin:16px 0 6px;font-size:.92rem;color:var(--accent);font-weight:700}.mdnote h4:first-child{margin-top:0}.mdnote p{margin:4px 0}.mdnote ul{margin:2px 0 6px;padding-left:1.1em}.mdnote li{margin:6px 0}.mdnote li .sub{color:var(--muted);font-size:.88rem;margin-top:1px}.mdnote .ko{font-family:var(--ko)}.kind.post{background:#dbe7ef;color:#3d6680}.mdth.post{background:linear-gradient(135deg,#3d6680,#7aa3bd)}#mdadd:not(.editing) .mde,#mdadd:not(.editing) .mded,#mdadd.editing .mdnew{display:none}#mdadd .aibox{max-height:92vh;overflow:auto}.mdform input.sel{font:inherit}#mdnote{font:inherit;resize:none;overflow:hidden;line-height:1.5}.mdwl{display:flex;flex-wrap:wrap;gap:6px}.mdwe{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 4px 3px 11px;font-size:.9rem}.mdwe button{border:0;background:none;color:var(--muted);font-size:.8rem;padding:2px 6px}.mdl0{color:var(--muted);font-size:.85rem}.kind.podcast{background:#e3dcf0;color:#5b4a8a}
+.kind.video{background:var(--warm-soft);color:var(--warm)}.mdth,.mdth.video,.mdth.podcast,.mdth.post,.mdth.article{width:56px;height:56px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}.mdth .i{color:inherit;text-shadow:none;font-size:1.6rem;line-height:1}.mdnote h4{margin:16px 0 6px;font-size:.92rem;color:var(--accent);font-weight:700}.mdnote h4:first-child{margin-top:0}.mdnote p{margin:4px 0}.mdnote ul{margin:2px 0 6px;padding-left:1.1em}.mdnote li{margin:6px 0}.mdnote li .sub{color:var(--muted);font-size:.88rem;margin-top:1px}.mdnote .ko{font-family:var(--ko)}.kind.post{background:#dbe7ef;color:#3d6680}#mdadd:not(.editing) .mde,#mdadd:not(.editing) .mded,#mdadd.editing .mdnew{display:none}#mdadd .aibox{max-height:92vh;overflow:auto}.mdform input.sel{font:inherit}#mdnote{font:inherit;resize:none;overflow:hidden;line-height:1.5}.mdwl{display:flex;flex-wrap:wrap;gap:6px}.mdwe{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 4px 3px 11px;font-size:.9rem}.mdwe button{border:0;background:none;color:var(--muted);font-size:.8rem;padding:2px 6px}.mdl0{color:var(--muted);font-size:.85rem}.kind.podcast{background:#e3dcf0;color:#5b4a8a}
 .mdtt{font-size:1.2rem;color:var(--head);margin:4px 0 0}.mdko{color:var(--muted);margin:0}
 .mdvid{position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#000;margin-top:10px}.mdvid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .mdlinks{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:var(--muted);font-size:.82rem}
@@ -678,7 +679,7 @@ body.stmode .bar,body.stmode #out,body.stmode #foot,body.mdmode .bar,body.mdmode
   <p class="foot" id="foot">新增或改過的句子還沒有預先做好的語音前，會先用瀏覽器內建語音。</p>
   <section id="rv" hidden aria-label="複習"></section>
   <section id="study" hidden aria-label="背單字"></section>
-  <section id="media" hidden aria-label="閱讀・聽力"></section>
+  <section id="media" hidden aria-label="情境"></section>
 </div>
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="單字內容">
   <div class="sheet-in">
