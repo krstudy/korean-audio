@@ -1136,6 +1136,10 @@ function mdNote(t){const ko=v=>esc(v).replace(/[가-힣][가-힣0-9 .?!,~]*[가-
     if(item&&(/^\s{2,}\S/.test(l)||/^\s*→/.test(l))){item+=`<div class="sub">${ko(l.trim())}</div>`;continue}
     push();end();if(l.trim())h+=`<p>${ko(l)}</p>`}
   push();end();return h}
+function mdJumpTop(){const j=mdEl.querySelector(".mdjump");if(!j)return;j.style.top=(document.querySelector(".bar")?.offsetHeight||0)+"px";
+  const bt=j.getBoundingClientRect().bottom+8;let cur=null;for(const k of ["note","words"]){const h=document.getElementById("mdj-"+k);if(h&&h.getBoundingClientRect().top<=bt+2)cur=k}
+  j.querySelectorAll("[data-mdj]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mdj===cur))}
+addEventListener("scroll",()=>{if(SECT==="media"&&MD.cur)mdJumpTop()},{passive:true});addEventListener("resize",()=>{if(SECT==="media"&&MD.cur)mdJumpTop()});
 function mdDraw(){if(SECT!=="media")return;secBar();const x=MD.cur&&MEDIA.find(v=>v.id===MD.cur);if(!x)MD.cur=null;
   if(!x){const L=mdSorted().filter(v=>MD.f==="all"||(MD.f==="read"?mdRead(v):!mdRead(v)));
     const c=f=>MEDIA.filter(v=>f==="all"||(f==="read"?mdRead(v):!mdRead(v))).length;
@@ -1147,12 +1151,15 @@ function mdDraw(){if(SECT!=="media")return;secBar();const x=MD.cur&&MEDIA.find(v
   ${y?`<div class="mdvid"><iframe src="https://www.youtube-nocookie.com/embed/${y}?playsinline=1&rel=0" title="${esc(x.title||"影片")}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`:""}
   <div class="mdlinks">${u?`<a class="nlink" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${y?"在 YouTube 打開":k==="podcast"?"打開 Podcast":"打開原文"} ›</a>`:""}<span>${x.added?mdDate(x.added)+" 加入":""}</span></div>
   ${x.todo?`<p class="mdtodo">待整理：跟 Claude 說「整理閱讀聽力」，就會補好標題、筆記和單字。${x.memo?`<span class="mdmemo"><b>你記下的：</b>${x.memo.split(/\n+/).map(l=>l.trim()).filter(Boolean).map(l=>`<span class="ko">${esc(l)}</span>`).join("")}</span>`:""}</p>`:""}
-  ${x.note?`<h3>筆記</h3><div class="mdnote">${mdNote(x.note)}</div>`:""}
-  ${(x.words||[]).length?`<h3>單字・片語</h3><div class="mdws">${x.words.map(mdRef).join("")}</div>`:""}
+  <nav class="mdjump" aria-label="跳到">${[["note","筆記",x.note?1:0,""],["words","單字・片語",(x.words||[]).length,(x.words||[]).length],["gram","文法",0,"準備中"]].map(([k,n,ok,c])=>`<button class="tchip" type="button" data-mdj="${k}"${ok?"":" disabled"}>${n}${c!==""?`<small>${c}</small>`:""}</button>`).join("")}</nav>
+  ${x.note?`<h3 id="mdj-note">筆記</h3><div class="mdnote">${mdNote(x.note)}</div>`:""}
+  ${(x.words||[]).length?`<h3 id="mdj-words">單字・片語</h3><div class="mdws">${x.words.map(mdRef).join("")}</div>`:""}
   <button class="stb mute mddel" type="button" data-mddel="1">刪除這篇</button>`;
-  prefetch(mdEl)}
+  prefetch(mdEl);setTimeout(mdJumpTop,0)}
 mdEl.addEventListener("click",async e=>{const b=e.target.closest("button");
   if(b&&b.dataset.mdf){MD.f=b.dataset.mdf;mdDraw();return}
+  if(b&&b.dataset.mdj){const t=document.getElementById("mdj-"+b.dataset.mdj),j=mdEl.querySelector(".mdjump");if(!t)return;
+    const off=(document.querySelector(".bar")?.offsetHeight||0)+(j?j.offsetHeight:0)+6;scrollTo({top:t.getBoundingClientRect().top+scrollY-off,behavior:"smooth"});return}
   if(b&&b.dataset.mdadd){mdAddOpen();return}
   if(b&&b.dataset.mdedit){const x=MEDIA.find(v=>v.id===MD.cur);if(x)mdAddOpen(x);return}
   if(b&&b.dataset.mdback){MD.cur=null;mdDraw();scrollTo(0,0);syncHist();return}
