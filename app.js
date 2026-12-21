@@ -1106,8 +1106,16 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!stc.hidden&&sheet.
 /* ---------- 閱讀・聽力 ---------- */
 var MD={cur:null,f:"all"};
 var ytId=u=>{const m=String(u||"").match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);return m?m[1]:null};
-var mdKind=x=>x.kind||(ytId(x.url)?"video":/podcast|spotify|soundcloud|podbbang/i.test(x.url||"")?"podcast":"article");
-var MDK={video:["影片","▶"],podcast:["Podcast","🎧"],article:["文章","📄"]};
+var mdAuto=u=>{u=String(u||"");if(!u)return null;
+  if(ytId(u)||/(^|[\/.])(youtube\.com|youtu\.be|tiktok\.com|vimeo\.com|tv\.naver\.com|tv\.kakao\.com)/i.test(u))return "video";
+  if(/podcast|spotify|soundcloud|podbbang|audioclip|podty/i.test(u))return "podcast";
+  if(/(^|[\/.])(instagram\.com|threads\.net|threads\.com|twitter\.com|x\.com|facebook\.com|fb\.com|m\.facebook\.com|dcard\.tw|plurk\.com|weibo\.com|xiaohongshu\.com|xhslink\.com)/i.test(u))return "post";
+  return "article"};
+var mdKind=x=>x.kind||mdAuto(x.url)||"article";
+var mdRead=v=>{const k=mdKind(v);return k==="article"||k==="post"};
+var MDK={video:["影片","▶"],podcast:["Podcast","🎧"],article:["文章","📄"],post:["貼文","💬"]};
+/* pull a link out of whatever was pasted ("看這個 https://…", "youtu.be/…") */
+var mdUrl=t=>{t=String(t||"").trim();let m=t.match(/https?:\/\/[^\s<>"]+/i);if(m)return m[0];m=t.match(/(?:^|\s)((?:[\w-]+\.)+[a-z]{2,}\/[^\s<>"]*)/i);return m?"https://"+m[1]:t};
 var mdSorted=()=>MEDIA.slice().sort((a,b)=>(b.added||"")<(a.added||"")?-1:(b.added||"")>(a.added||"")?1:0);
 var mdDate=a=>a?+a.slice(5,7)+"/"+ +a.slice(8,10):"";
 var safeUrl=u=>/^https?:\/\//i.test(u||"")?u:"";
@@ -1121,12 +1129,12 @@ function mdRef(r){const w=WORDS.find(v=>v.id===r.w);let e=null;
   const p=w&&r.ph?w.phrases.find(x=>x.id===r.ph):null;
   return `<div class="mdw"${w?` role="button" tabindex="0" data-mdw="${esc(w.id)}"`:""}><div class="h">${w?`<span class="hw ko">${esc(p?yoFull(p):w.word)}</span>${p?say(yoFull(p),pAud(p)):say(w.word,w.audio)}<span class="z">${esc(p?p.zh:w.meanings.map(m=>m.zh).filter(Boolean).join("；"))}</span>`:`<span class="hw ko">${esc(r.word||"")}</span><span class="z">${esc(r.wzh||"")}</span>`}</div>${e?ex(e):""}</div>`}
 function mdDraw(){if(SECT!=="media")return;secBar();const x=MD.cur&&MEDIA.find(v=>v.id===MD.cur);if(!x)MD.cur=null;
-  if(!x){const L=mdSorted().filter(v=>MD.f==="all"||(MD.f==="read"?mdKind(v)==="article":mdKind(v)!=="article"));
-    const c=f=>MEDIA.filter(v=>f==="all"||(f==="read"?mdKind(v)==="article":mdKind(v)!=="article")).length;
+  if(!x){const L=mdSorted().filter(v=>MD.f==="all"||(MD.f==="read"?mdRead(v):!mdRead(v)));
+    const c=f=>MEDIA.filter(v=>f==="all"||(f==="read"?mdRead(v):!mdRead(v))).length;
     mdEl.innerHTML=`<div class="mdtools">${[["all","全部"],["read","閱讀"],["listen","聽力"]].map(([k,n])=>`<button class="tchip" type="button" data-mdf="${k}" aria-pressed="${MD.f===k}">${n}<small>${c(k)}</small></button>`).join("")}<button class="tbtn" type="button" data-mdadd="1" style="margin-left:auto">＋ 新增</button></div>
     <div class="mdlist">${L.length?L.map(mdCard).join(""):`<p class="mdempty">${MEDIA.length?"這一類還沒有":"還沒有內容。看到想學的文章、影片或 Podcast，按「＋ 新增」貼上連結（或直接丟給 Claude），Claude 會補好標題、筆記和單字。"}</p>`}</div>`;return}
   const k=mdKind(x),y=ytId(x.url),u=safeUrl(x.url);
-  mdEl.innerHTML=`<div class="sthead"><button class="crumbback" type="button" data-mdback="1">${ICO.back}閱讀・聽力</button><span class="kind ${k}">${MDK[k][0]}</span></div>
+  mdEl.innerHTML=`<div class="sthead"><button class="crumbback" type="button" data-mdback="1">${ICO.back}閱讀・聽力</button><span class="kind ${k}">${MDK[k][0]}</span><button class="tbtn" type="button" data-mdedit="1" style="margin-left:auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>編輯</button></div>
   <h2 class="mdtt">${esc(x.title||"（還沒有標題）")}</h2>${x.ko?`<p class="ko mdko">${esc(x.ko)}</p>`:""}
   ${y?`<div class="mdvid"><iframe src="https://www.youtube-nocookie.com/embed/${y}?playsinline=1&rel=0" title="${esc(x.title||"影片")}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`:""}
   <div class="mdlinks">${u?`<a class="nlink" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${y?"在 YouTube 打開":k==="podcast"?"打開 Podcast":"打開原文"} ›</a>`:""}<span>${x.added?mdDate(x.added)+" 加入":""}</span></div>
@@ -1138,6 +1146,7 @@ function mdDraw(){if(SECT!=="media")return;secBar();const x=MD.cur&&MEDIA.find(v
 mdEl.addEventListener("click",async e=>{const b=e.target.closest("button");
   if(b&&b.dataset.mdf){MD.f=b.dataset.mdf;mdDraw();return}
   if(b&&b.dataset.mdadd){mdAddOpen();return}
+  if(b&&b.dataset.mdedit){const x=MEDIA.find(v=>v.id===MD.cur);if(x)mdAddOpen(x);return}
   if(b&&b.dataset.mdback){MD.cur=null;mdDraw();scrollTo(0,0);syncHist();return}
   if(b&&b.dataset.md){MD.cur=b.dataset.md;mdDraw();scrollTo(0,0);syncHist();return}
   if(b&&b.dataset.mddel){const x=MEDIA.find(v=>v.id===MD.cur);if(!x)return;if(!(await ask(`刪除「${x.title||"這篇"}」？單字本裡的字不會被刪。`,"刪除")))return;
@@ -1147,20 +1156,33 @@ mdEl.addEventListener("click",async e=>{const b=e.target.closest("button");
     const v=WORDS.find(z=>z.id===w.dataset.mdw);openWord(rcTk(v),v.id)}});
 mdEl.addEventListener("keydown",e=>{const w=e.target.closest("[data-mdw]");if(w&&e.target===w&&(e.key==="Enter"||e.key===" ")){e.preventDefault();w.click()}});
 var mdadd=document.getElementById("mdadd");
-var MDK0=null;
-function mdKindChips(){const u=document.getElementById("mdurl").value.trim(),auto=mdKind({url:u}),k=MDK0||auto;
-  document.getElementById("mdkinds").innerHTML=["video","article","podcast"].map(x=>`<button class="tchip" type="button" data-mdk="${x}" aria-pressed="${k===x}">${MDK[x][1]} ${MDK[x][0]}</button>`).join("")}
-function mdGrow(){const t=document.getElementById("mdmemo");t.style.height="auto";t.style.height=Math.max(t.scrollHeight+2,96)+"px"}
-function mdAddOpen(){document.getElementById("mdurl").value="";document.getElementById("mdmemo").value="";MDK0=null;mdKindChips();mdadd.hidden=false;mdGrow();setTimeout(()=>document.getElementById("mdurl").focus(),50)}
-document.getElementById("mdurl").addEventListener("input",()=>{if(!MDK0)mdKindChips()});
-document.getElementById("mdmemo").addEventListener("input",mdGrow);
-document.getElementById("mdkinds").addEventListener("click",e=>{const b=e.target.closest("[data-mdk]");if(!b)return;MDK0=b.dataset.mdk;mdKindChips()});
-document.getElementById("mdaddx").onclick=()=>mdadd.hidden=true;
+var MDK0=null,MDE=null,MDWS=[];
+var $md=id=>document.getElementById(id);
+function mdKindChips(){const u=mdUrl($md("mdurl").value),k=MDK0||(u?mdAuto(u):null);
+  $md("mdkinds").innerHTML=["video","podcast","article","post"].map(x=>`<button class="tchip" type="button" data-mdk="${x}" aria-pressed="${k===x}">${MDK[x][1]} ${MDK[x][0]}</button>`).join("")}
+function mdGrow(){["mdmemo","mdnote"].forEach(id=>{const t=$md(id);if(!t||t.offsetParent===null)return;t.style.height="auto";t.style.height=Math.max(t.scrollHeight+2,id==="mdnote"?72:96)+"px"})}
+function mdWList(){const el=$md("mdwl");el.innerHTML=MDWS.length?MDWS.map((r,i)=>{const w=WORDS.find(v=>v.id===r.w);const p=w&&r.ph?w.phrases.find(z=>z.id===r.ph):null;
+  return `<span class="mdwe"><span class="ko">${esc(p?yoFull(p):w?w.word:r.word||"")}</span><button type="button" data-mdwx="${i}" aria-label="移除">✕</button></span>`}).join(""):`<span class="mdl0">沒有</span>`}
+function mdAddOpen(x){MDE=x?x.id:null;mdadd.classList.toggle("editing",!!x);
+  $md("mdaddttl").textContent=x?"編輯":"新增";
+  $md("mdurl").value=x?x.url||"":"";$md("mdtitle").value=x?x.title||"":"";$md("mdko").value=x?x.ko||"":"";$md("mdnote").value=x?x.note||"":"";$md("mdmemo").value=x?x.memo||"":"";
+  MDK0=x?x.kind||null:null;MDWS=x?(x.words||[]).slice():[];mdWList();mdKindChips();mdadd.hidden=false;mdGrow();if(!x)setTimeout(()=>$md("mdurl").focus(),50)}
+["input","change","keyup","blur"].forEach(t=>$md("mdurl").addEventListener(t,()=>{if(!MDK0)mdKindChips()}));
+$md("mdurl").addEventListener("paste",()=>setTimeout(()=>{const el=$md("mdurl"),u=mdUrl(el.value);if(u!==el.value)el.value=u;if(!MDK0)mdKindChips()},0));
+$md("mdmemo").addEventListener("input",mdGrow);$md("mdnote").addEventListener("input",mdGrow);
+$md("mdkinds").addEventListener("click",e=>{const b=e.target.closest("[data-mdk]");if(!b)return;MDK0=b.dataset.mdk;mdKindChips()});
+$md("mdwl").addEventListener("click",e=>{const b=e.target.closest("[data-mdwx]");if(!b)return;MDWS.splice(+b.dataset.mdwx,1);mdWList()});
+$md("mdaddx").onclick=()=>mdadd.hidden=true;
 mdadd.addEventListener("click",e=>{if(e.target===mdadd)mdadd.hidden=true});
-document.getElementById("mdform").addEventListener("submit",e=>{e.preventDefault();const u=document.getElementById("mdurl").value.trim(),memo=document.getElementById("mdmemo").value.trim();
-  if(!/^https?:\/\/\S+$/i.test(u)){toast("請貼上完整的連結（https:// 開頭）");return}
+$md("mdform").addEventListener("submit",e=>{e.preventDefault();const u=mdUrl($md("mdurl").value),memo=$md("mdmemo").value.trim();
+  if(!/^https?:\/\/\S+$/i.test(u)){toast("請貼上完整的連結");return}
   let host="";try{host=new URL(u).hostname.replace(/^www\./,"")}catch(x){}
-  const x={id:"m"+Date.now().toString(36),url:u,added:ymd(new Date()),title:host?"待整理（"+host+"）":"待整理",todo:true,words:[],...(memo?{memo}:{})};x.kind=MDK0||mdKind(x);
+  if(MDE){const x=MEDIA.find(v=>v.id===MDE);if(!x){mdadd.hidden=true;return}
+    const ti=$md("mdtitle").value.trim(),ko=$md("mdko").value.trim(),no=$md("mdnote").value.trim();
+    Object.assign(x,{url:u,kind:MDK0||mdAuto(u)||"article",title:ti||(host?"待整理（"+host+"）":"待整理"),words:MDWS.slice()});
+    ko?x.ko=ko:delete x.ko;no?x.note=no:delete x.note;memo?x.memo=memo:delete x.memo;
+    saveMedia();mdadd.hidden=true;mdDraw();toast("改好了");return}
+  const x={id:"m"+Date.now().toString(36),url:u,added:ymd(new Date()),title:host?"待整理（"+host+"）":"待整理",todo:true,words:[],...(memo?{memo}:{})};x.kind=MDK0||mdAuto(u)||"article";
   MEDIA=[x,...MEDIA];saveMedia();mdadd.hidden=true;MD.cur=null;MD.f="all";if(SECT!=="media")setSect("media");else mdDraw();
   toast(S.token?"存好了，跟 Claude 說「整理閱讀聽力」就會補好":"存在這台裝置了（設定編輯權限才會同步）")});
 

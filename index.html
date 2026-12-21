@@ -623,7 +623,7 @@ body.stmode .bar,body.stmode #out,body.stmode #foot,body.mdmode .bar,body.mdmode
 .mdc .tx{flex:1;min-width:0;display:grid;gap:1px}.mdc .tt{font-weight:700;color:var(--head);font-size:.95rem;line-height:1.35}
 .mdc .sub{color:var(--muted);font-size:.84rem}.mdc small{color:var(--muted);font-size:.78rem}
 .kind{display:inline-block;font-size:.7rem;padding:0 6px;border-radius:5px;background:var(--accent-soft);color:var(--accent);font-weight:700;margin-right:5px;vertical-align:1px}
-.kind.video{background:var(--warm-soft);color:var(--warm)}.kind.podcast{background:#e3dcf0;color:#5b4a8a}
+.kind.video{background:var(--warm-soft);color:var(--warm)}.kind.post{background:#dbe7ef;color:#3d6680}.mdth.post{background:linear-gradient(135deg,#3d6680,#7aa3bd)}#mdadd:not(.editing) .mde,#mdadd:not(.editing) .mded,#mdadd.editing .mdnew{display:none}#mdadd .aibox{max-height:92vh;overflow:auto}.mdform input.sel{font:inherit}#mdnote{font:inherit;resize:none;overflow:hidden;line-height:1.5}.mdwl{display:flex;flex-wrap:wrap;gap:6px}.mdwe{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 4px 3px 11px;font-size:.9rem}.mdwe button{border:0;background:none;color:var(--muted);font-size:.8rem;padding:2px 6px}.mdl0{color:var(--muted);font-size:.85rem}.kind.podcast{background:#e3dcf0;color:#5b4a8a}
 .mdtt{font-size:1.2rem;color:var(--head);margin:4px 0 0}.mdko{color:var(--muted);margin:0}
 .mdvid{position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#000;margin-top:10px}.mdvid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .mdlinks{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:var(--muted);font-size:.82rem}
@@ -694,9 +694,9 @@ body.stmode .bar,body.stmode #out,body.stmode #foot,body.mdmode .bar,body.mdmode
 </div>
 <div class="stc" id="stc" hidden role="dialog" aria-label="精簡卡"><div class="stc-in"></div></div>
 <div class="askbg" id="mdadd" hidden role="dialog" aria-modal="true" aria-labelledby="mdaddttl"><div class="aibox">
-  <div class="aihead"><h2 id="mdaddttl">新增文章／影片／Podcast</h2><button class="x" type="button" id="mdaddx" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <p class="aidesc">貼上連結就好。想記的字可以順手打，不打也沒關係，Claude 整理時會幫你挑。</p>
-  <form id="mdform" class="mdform"><label class="mdl">連結</label><input id="mdurl" class="sel" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" placeholder="https://…"><label class="mdl">類型（會自動判斷，也可以自己點）</label><div class="mdkinds" id="mdkinds"></div><label class="mdl">想記的字或句子（一行一個，可以不填）</label><textarea id="mdmemo" class="sel" rows="3" placeholder="例：&#10;봉투&#10;봉투 필요하세요?"></textarea><button class="aigo" type="submit">存起來</button></form>
+  <div class="aihead"><h2 id="mdaddttl">新增</h2><button class="x" type="button" id="mdaddx" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p class="aidesc"><span class="mdnew">貼上連結就好。想記的字可以順手打，不打也沒關係，Claude 整理時會幫你挑。</span><span class="mded">什麼都可以改，改完按「存起來」。</span></p>
+  <form id="mdform" class="mdform"><label class="mdl mde">標題</label><input id="mdtitle" class="sel mde" autocomplete="off"><label class="mdl mde">韓文標題（可以不填）</label><input id="mdko" class="sel mde" autocomplete="off" lang="ko"><label class="mdl">連結</label><input id="mdurl" class="sel" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" placeholder="https://…"><label class="mdl">類型（會自動判斷，也可以自己點）</label><div class="mdkinds" id="mdkinds"></div><label class="mdl mde">筆記</label><textarea id="mdnote" class="sel mde" rows="2"></textarea><label class="mdl">想記的字或句子（一行一個，可以不填）</label><textarea id="mdmemo" class="sel" rows="3" placeholder="例：&#10;봉투&#10;봉투 필요하세요?"></textarea><label class="mdl mde">已整理的單字（點 ✕ 從這篇移除，單字本不受影響）</label><div id="mdwl" class="mdwl mde"></div><button class="aigo" type="submit">存起來</button></form>
 </div></div>
 <div class="ed" id="ed" hidden role="dialog" aria-modal="true">
   <div class="ed-in">
