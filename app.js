@@ -968,7 +968,7 @@ var ICO={back:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6
 var lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||"null");return v==null?d:v}catch(e){return d}};
 var lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 var STAR=lsGet("kr-star",{}),STP=lsGet("kr-study-v1",{size:8,cover:true,prog:{}}),MEDIA=lsGet("kr-media",[]);
-if(!STP.prog)STP.prog={};if(![5,8,10].includes(STP.size))STP.size=8;if(STP.cover==null)STP.cover=true;
+if(!STP.prog)STP.prog={};if(![5,8,10].includes(STP.size))STP.size=8;if(STP.cover===true||STP.cover==null)STP.cover="zh";if(STP.cover===false)STP.cover="none";if(!["zh","ko","none"].includes(STP.cover))STP.cover="zh";
 function secAbsorb(m){ /* called from applyRemote with the merged map (remote + unsaved local) */
   if(!STP)return; /* the very first load runs before this block */
   const s=m["meta/star"];if(s&&s.map){STAR=s.map;lsSet("kr-star",STAR)}
@@ -1031,7 +1031,7 @@ function stState(r){const ps=stPacks(r),i=ps.findIndex(p=>!stPackDone(r,p)),dn=O
 function stContinue(){let best=null;for(const r of stRanges()){const p=STP.prog[r.key];if(!p||!p.t)continue;const s=stState(r);if(s.i<0)continue;if(!best||p.t>best.t)best={r,i:s.i,n:s.ps.length,t:p.t}}return best}
 var stRange=k=>stRanges().find(r=>r.key===k)||null;
 function stMeanZh(w,tk){const m=tk?w.meanings.filter(m=>inT(m,tk)):[];return (m.length?m:w.meanings).map(m=>m.zh).filter(Boolean).join("；")}
-var cv=t=>`<span class="cv" role="button" tabindex="0">${esc(t)}</span>`;
+var cv=(t,k)=>`<span class="cv ${k||"czh"}" role="button" tabindex="0">${esc(t)}</span>`;
 function stDraw(){if(SECT!=="study")return;secBar();const r=STU.key&&stRange(STU.key);if(!r)STU.view=null;
   if(!STU.view){const rs=stRanges();
     stEl.innerHTML=`<p class="sthint">挑一個範圍，一次背一小包。中文先遮住，自己想意思再點開；每個字只帶你打 ★ 的片語。</p>
@@ -1041,7 +1041,7 @@ function stDraw(){if(SECT!=="study")return;secBar();const r=STU.key&&stRange(STU
       <small>${r.words.length} 個字・${r.sub?esc(r.sub)+"・":""}${all?"背完 ✓":start?"還沒開始":"背到第 "+(s.i+1)+" 包／共 "+s.ps.length+" 包"}</small>${s.dn?`<span class="bar1"><i style="width:${Math.round(100*s.dn/r.words.length)}%"></i></span>`:""}</span>
       <span class="go">${all?"再背":start?"開始":"繼續"} ›</span></button>`}).join("")}</div>`;return}
   const s=stState(r);if(STU.i>=s.ps.length)STU.i=Math.max(0,s.ps.length-1);const pk=s.ps[STU.i]||[];
-  const head=`<div class="sthead"><button class="crumbback" type="button" data-stback="1">${ICO.back}背單字</button><span class="crumb"><b>${esc(r.name)}</b>${r.ko?` <span class="tko">${esc(r.ko)}</span>`:""}</span>${STU.view==="pack"?`<button class="tbtn stcov" type="button" data-stcover="1" aria-pressed="${STP.cover}" style="margin-left:auto">${STP.cover?"中文遮住":"中文顯示"}</button>`:""}</div>`;
+  const head=`<div class="sthead"><button class="crumbback" type="button" data-stback="1">${ICO.back}背單字</button><span class="crumb"><b>${esc(r.name)}</b>${r.ko?` <span class="tko">${esc(r.ko)}</span>`:""}</span>${STU.view==="pack"?`<div class="seg stcovs" role="group" aria-label="遮住">${[["zh","遮中文"],["ko","遮韓文"],["none","都不遮"]].map(([k,n])=>`<button type="button" data-stcover="${k}" aria-pressed="${STP.cover===k}">${n}</button>`).join("")}</div>`:""}</div>`;
   if(STU.view==="end"){const nx=s.ps.findIndex((p,i)=>i>STU.i&&!stPackDone(r,p)),nx2=nx<0?s.ps.findIndex(p=>!stPackDone(r,p)):nx;
     stEl.innerHTML=head+`<div class="stend"><div class="big">🎉</div><h2>第 ${STU.i+1} 包背完了</h2><p class="ko">${pk.map(w=>esc(w.word)).join(", ")}</p></div>
     <div class="stbtns"><button class="aigo" type="button" data-stquiz="1">考一下這 ${pk.length} 個字（單字卡）</button>
@@ -1050,29 +1050,30 @@ function stDraw(){if(SECT!=="study")return;secBar();const r=STU.key&&stRange(STU
     <button class="stb mute" type="button" data-stback="1">今天先到這裡</button></div>`;return}
   const dn=stDoneIds(r.key);
   stEl.innerHTML=head+`<div class="sttools"><span class="lab">第幾包</span><div class="stpacks">${s.ps.map((p,i)=>`<button class="tchip" type="button" data-stpack="${i}" aria-pressed="${i===STU.i}">${i+1}${stPackDone(r,p)?" ✓":""}</button>`).join("")}</div></div>
-  <p class="sthint">${STP.cover?"點灰色格子看中文・":""}點單字看精簡卡・🔊 要自己按才會唸</p>
-  <div class="stpk${STP.cover?" cover":""}">${pk.map(w=>{const tk=stTk(r,w),ps=stars(w,tk);
-    return `<div class="stw${dn[w.id]?" done":""}" role="button" tabindex="0" data-stw="${esc(w.id)}"><div class="l"><span class="hw ko">${esc(w.word)}</span>${say(w.word,w.audio)}</div>
-    <div class="r"><div class="z">${cv(stMeanZh(w,tk))}</div>${ps.map(p=>`<div class="sp"><span class="s">★</span><span class="ko">${esc(yoFull(p))}</span>${say(yoFull(p),pAud(p))}${cv(p.zh||"")}</div>`).join("")}</div></div>`}).join("")}</div>
+  <p class="sthint">${STP.cover==="zh"?"點灰色格子看中文・":STP.cover==="ko"?"點灰色格子看韓文・":""}點單字看精簡卡・🔊 要自己按才會唸</p>
+  <div class="stpk cover-${STP.cover}">${pk.map(w=>{const tk=stTk(r,w),ps=stars(w,tk);
+    return `<div class="stw${dn[w.id]?" done":""}" role="button" tabindex="0" data-stw="${esc(w.id)}"><div class="l"><span class="hw ko">${cv(w.word,"cko")}</span>${say(w.word,w.audio)}</div>
+    <div class="r"><div class="z">${cv(stMeanZh(w,tk))}</div>${ps.map(p=>`<div class="sp"><span class="s">★</span><span class="ko">${cv(yoFull(p),"cko")}</span>${say(yoFull(p),pAud(p))}${cv(p.zh||"")}</div>`).join("")}</div></div>`}).join("")}</div>
   <button class="aigo stdone" type="button" data-stfin="1">這包背完了 ›</button>`;
   prefetch(stEl)}
 stEl.addEventListener("click",e=>{const t=e.target,b=t.closest("button");
-  const c=t.closest(".cv");if(c&&STP.cover){c.classList.toggle("shown");return}
+  const c=t.closest(".cv");if(c&&stCovered(c)){c.classList.toggle("shown");return}
   if(b&&b.dataset.stsize){STP.size=+b.dataset.stsize;lsSet("kr-study-v1",STP);stDraw();return}
   if(b&&b.dataset.strng){const r=stRange(b.dataset.strng);if(!r)return;let s=stState(r);
     if(s.i<0){STP.prog[r.key]={ids:{},t:Date.now()};stSync();s=stState(r)}
     STU={view:"pack",key:r.key,i:Math.max(0,s.i)};stDraw();scrollTo(0,0);syncHist();return}
   if(b&&b.dataset.stback){STU.view=null;stDraw();scrollTo(0,0);syncHist();return}
   if(b&&b.dataset.stpack!=null){STU.view="pack";STU.i=+b.dataset.stpack;stDraw();scrollTo(0,0);syncHist();return}
-  if(b&&b.dataset.stcover){STP.cover=!STP.cover;lsSet("kr-study-v1",STP);stDraw();return}
+  if(b&&b.dataset.stcover){STP.cover=b.dataset.stcover;lsSet("kr-study-v1",STP);stDraw();return}
   if(b&&b.dataset.stfin){const r=stRange(STU.key),pk=stState(r).ps[STU.i]||[];const p=STP.prog[r.key]||(STP.prog[r.key]={ids:{}});
     pk.forEach(w=>p.ids[w.id]=1);p.t=Date.now();stSync();STU.view="end";stDraw();scrollTo(0,0);syncHist();return}
   if(b&&b.dataset.stagain){STU.view="pack";stDraw();scrollTo(0,0);syncHist();return}
   if(b&&b.dataset.stquiz){stQuiz();return}
   if(b)return;
   const w=t.closest("[data-stw]");if(w)stCardOpen(w.dataset.stw)});
-stEl.addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const c=e.target.closest(".cv");if(c&&STP.cover){e.preventDefault();c.classList.toggle("shown");return}
+stEl.addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const c=e.target.closest(".cv");if(c&&stCovered(c)){e.preventDefault();c.classList.toggle("shown");return}
   const w=e.target.closest("[data-stw]");if(w&&e.target===w){e.preventDefault();stCardOpen(w.dataset.stw)}});
+var stCovered=c=>(STP.cover==="zh"&&c.classList.contains("czh"))||(STP.cover==="ko"&&c.classList.contains("cko"));
 function stPackNow(){const r=stRange(STU.key);if(!r)return null;const pk=stState(r).ps[STU.i]||[];return {r,pk}}
 /* 考一下這包: the words and their ★ phrases as 單字卡 (韓→中) in 複習 */
 function stQuiz(){const x=stPackNow();if(!x)return;const keys=new Set();x.pk.forEach(w=>{keys.add("w:"+w.id);starIds(w,stTk(x.r,w)).forEach(pid=>keys.add("p:"+w.id+":"+pid))});
