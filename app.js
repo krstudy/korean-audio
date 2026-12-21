@@ -1118,7 +1118,7 @@ var mdUrl=t=>{t=String(t||"").trim();let m=t.match(/https?:\/\/[^\s<>"]+/i);if(m
 var mdSorted=()=>MEDIA.slice().sort((a,b)=>(b.added||"")<(a.added||"")?-1:(b.added||"")>(a.added||"")?1:0);
 var mdDate=a=>a?+a.slice(5,7)+"/"+ +a.slice(8,10):"";
 var safeUrl=u=>/^https?:\/\//i.test(u||"")?u:"";
-function mdThumb(x){const k=mdKind(x),y=ytId(x.url);return `<span class="mdth ${k}"><span class="i" aria-hidden="true">${MDK[k][1]}</span></span>`}
+function mdThumb(x){const k=mdKind(x),y=ytId(x.url);return `<span class="mdth ${k}${y?" has":""}">${y?`<img src="https://i.ytimg.com/vi/${y}/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}<span class="i" aria-hidden="true">${MDK[k][1]}</span></span>`}
 function mdCard(x){const k=mdKind(x),n=(x.words||[]).length;
   return `<button class="mdc" type="button" data-md="${esc(x.id)}">${mdThumb(x)}<span class="tx"><span class="tt"><span class="kind ${k}">${MDK[k][0]}</span>${esc(x.title||"（還沒有標題）")}</span>${x.ko?`<span class="ko sub">${esc(x.ko)}</span>`:""}
   <small>${[mdDate(x.added),x.todo?"待整理":n?"單字 "+n:""].filter(Boolean).join("・")}</small></span></button>`}
