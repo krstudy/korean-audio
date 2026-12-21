@@ -1041,7 +1041,7 @@ function stDraw(){if(SECT!=="study")return;secBar();const r=STU.key&&stRange(STU
       <small>${r.words.length} 個字・${r.sub?esc(r.sub)+"・":""}${all?"背完 ✓":start?"還沒開始":"背到第 "+(s.i+1)+" 包／共 "+s.ps.length+" 包"}</small>${s.dn?`<span class="bar1"><i style="width:${Math.round(100*s.dn/r.words.length)}%"></i></span>`:""}</span>
       <span class="go">${all?"再背":start?"開始":"繼續"} ›</span></button>`}).join("")}</div>`;return}
   const s=stState(r);if(STU.i>=s.ps.length)STU.i=Math.max(0,s.ps.length-1);const pk=s.ps[STU.i]||[];
-  const head=`<div class="sthead"><button class="crumbback" type="button" data-stback="1">${ICO.back}背單字</button><span class="crumb"><b>${esc(r.name)}</b>${r.ko?` <span class="tko">${esc(r.ko)}</span>`:""}</span>${STU.view==="pack"?`<div class="seg stcovs" role="group" aria-label="遮住">${[["zh","遮中文"],["ko","遮韓文"],["none","都不遮"]].map(([k,n])=>`<button type="button" data-stcover="${k}" aria-pressed="${STP.cover===k}">${n}</button>`).join("")}</div>`:""}</div>`;
+  const head=`<div class="sthead"><button class="crumbback" type="button" data-stback="1">${ICO.back}背單字</button><span class="crumb"><b>${esc(r.name)}</b>${r.ko?` <span class="tko">${esc(r.ko)}</span>`:""}</span></div>`;
   if(STU.view==="end"){const nx=s.ps.findIndex((p,i)=>i>STU.i&&!stPackDone(r,p)),nx2=nx<0?s.ps.findIndex(p=>!stPackDone(r,p)):nx;
     stEl.innerHTML=head+`<div class="stend"><div class="big">🎉</div><h2>第 ${STU.i+1} 包背完了</h2><p class="ko">${pk.map(w=>esc(w.word)).join(", ")}</p></div>
     <div class="stbtns"><button class="aigo" type="button" data-stquiz="1">考一下這 ${pk.length} 個字（單字卡）</button>
@@ -1049,8 +1049,9 @@ function stDraw(){if(SECT!=="study")return;secBar();const r=STU.key&&stRange(STU
     ${nx2>=0?`<button class="stb" type="button" data-stpack="${nx2}">${nx2===STU.i+1?"下一包":"去第 "+(nx2+1)+" 包"}（第 ${nx2+1} 包）›</button>`:`<p class="sthint" style="text-align:center">「${esc(r.name)}」全部背完了 👏</p>`}
     <button class="stb mute" type="button" data-stback="1">今天先到這裡</button></div>`;return}
   const dn=stDoneIds(r.key);
-  stEl.innerHTML=head+`<div class="sttools"><span class="lab">第幾包</span><div class="stpacks">${s.ps.map((p,i)=>`<button class="tchip" type="button" data-stpack="${i}" aria-pressed="${i===STU.i}">${i+1}${stPackDone(r,p)?" ✓":""}</button>`).join("")}</div></div>
-  <p class="sthint">${STP.cover==="zh"?"點灰色格子看中文・":STP.cover==="ko"?"點灰色格子看韓文・":""}點單字看精簡卡・🔊 要自己按才會唸</p>
+  stEl.innerHTML=head+`<div class="seg stcovs" role="group" aria-label="遮住">${[["zh","遮中文"],["ko","遮韓文"],["none","都不遮"]].map(([k,n])=>`<button type="button" data-stcover="${k}" aria-pressed="${STP.cover===k}">${n}</button>`).join("")}</div>
+  <div class="sttools"><span class="lab">第幾包</span><div class="stpacks">${s.ps.map((p,i)=>`<button class="tchip" type="button" data-stpack="${i}" aria-pressed="${i===STU.i}">${i+1}${stPackDone(r,p)?" ✓":""}</button>`).join("")}</div></div>
+  <p class="sthint">${STP.cover==="zh"?"點灰格看中文，":STP.cover==="ko"?"點灰格看韓文，":""}點單字看精簡卡</p>
   <div class="stpk cover-${STP.cover}">${pk.map(w=>{const tk=stTk(r,w),ps=stars(w,tk);
     return `<div class="stw${dn[w.id]?" done":""}" role="button" tabindex="0" data-stw="${esc(w.id)}"><div class="l"><span class="hw ko">${cv(w.word,"cko")}</span>${say(w.word,w.audio)}</div>
     <div class="r"><div class="z">${cv(stMeanZh(w,tk))}</div>${ps.map(p=>`<div class="sp"><span class="s">★</span><span class="ko">${cv(yoFull(p),"cko")}</span>${say(yoFull(p),pAud(p))}${cv(p.zh||"")}</div>`).join("")}</div></div>`}).join("")}</div>
