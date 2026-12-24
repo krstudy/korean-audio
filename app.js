@@ -1209,6 +1209,19 @@ document.getElementById("sbody").addEventListener("click",e=>{
   const s=e.target.closest("[data-srcmd]");if(s){e.stopPropagation();const id=s.dataset.srcmd;setSect("media");MD.cur=id;mdDraw();scrollTo(0,0);syncHist();return}
   const b=e.target.closest("[data-star]");if(b&&st.cur){e.stopPropagation();toggleStar(st.cur[1],b.dataset.star,st.cur[0]);renderSheet()}},true);
 
+/* 「・」: iPhone fonts draw it narrow (單字·片語), so every shown ・ gets a fixed 1em box (.nd). Text stays the same. */
+var ndSkip="textarea,input,script,style,option,select,.nd";
+function ndFix(root){if(!root||root.nodeType!==1&&root.nodeType!==11)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>/[・·]/.test(n.nodeValue)&&n.parentElement&&!n.parentElement.closest(ndSkip)?1:3});
+  const L=[];while(w.nextNode())L.push(w.currentNode);
+  for(const t of L){const f=document.createDocumentFragment();const P=t.nodeValue.split(/([・·])/);let box=null;
+    /* a short word and the dot after it stay on one line (料理方式・ never splits into 料／理方式); long text wraps as usual */
+    P.forEach(x=>{if(x==="・"||x==="·"){const e=document.createElement("span");e.className="nd";e.textContent=x;(box||f).appendChild(e);box=null;return}
+      if(!x)return;const m=x.match(/^(.*?)(\S{1,12})$/s),lead=m?m[1]:x,word=m?m[2]:"";
+      if(lead)f.appendChild(document.createTextNode(lead));
+      if(word){box=document.createElement("span");box.className="nw";box.textContent=word;f.appendChild(box)}});t.replaceWith(f)}}
+new MutationObserver(ms=>{for(const m of ms){if(m.type==="characterData"){const p=m.target.parentElement;if(p&&/[・·]/.test(m.target.nodeValue))ndFix(p);continue}for(const n of m.addedNodes){if(n.nodeType===3){if(n.parentElement&&/[・·]/.test(n.nodeValue))ndFix(n.parentElement)}else ndFix(n)}}}).observe(document.body,{childList:true,subtree:true,characterData:true});
+ndFix(document.body);
+
 function stBanner(){if(typeof STP=="undefined"||!STP)return "";const c=stContinue();return `<button class="stgo sm" type="button" data-stcont="1"><span class="ic" aria-hidden="true">🧠</span><span class="tx"><b>${c?"繼續背單字":"背單字"}</b><small>${c?esc(c.r.name)+"：第 "+(c.i+1)+" 包／共 "+c.n+" 包":"一次一小包，中文先遮住"}</small></span>${ICO.next}</button>`}
 document.getElementById("out").addEventListener("click",e=>{if(!e.target.closest("[data-stcont]"))return;e.stopPropagation();const c=stContinue();setSect("study");if(c){STU={view:"pack",key:c.r.key,i:c.i};stDraw();syncHist()}},true);
 setSect("home");
