@@ -685,6 +685,11 @@ body.stmode .bar,body.stmode #out,body.stmode #foot,body.mdmode .bar,body.mdmode
 .cdls.cover-zh .cdr .more,.cdls.cover-ko .cdr .more,.cdls.cover-zh .cdr .nt,.cdls.cover-ko .cdr .nt{display:none}
 :root[data-theme="dark"] .cdr .more{background:#2e2a1f;border-color:#4a4230;color:#e8c48a}:root[data-theme="dark"] .cdr.open .more{background:#4a4230}:root[data-theme="dark"] .cdr .nt{border-left-color:#4a4230}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cdr .more{background:#2e2a1f;border-color:#4a4230;color:#e8c48a}:root:not([data-theme="light"]) .cdr.open .more{background:#4a4230}:root:not([data-theme="light"]) .cdr .nt{border-left-color:#4a4230}}
+.cvbtns{display:flex;gap:8px;margin:10px 0 4px}
+.cvbtns button{flex:1 1 0;min-width:0;white-space:nowrap;padding:7px 4px;border-radius:12px;border:1.5px solid #e6d8c3;background:#fff;color:#6b4a22;font-weight:700;font-size:.92rem}
+.cvbtns button[aria-pressed="true"]{background:#f0e1c9;border-color:#7a5228;color:#5c3c18}
+:root[data-theme="dark"] .cvbtns button{background:var(--surface);border-color:#4a4230;color:#e8c48a}:root[data-theme="dark"] .cvbtns button[aria-pressed="true"]{background:#4a4230;border-color:#e8c48a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cvbtns button{background:var(--surface);border-color:#4a4230;color:#e8c48a}:root:not([data-theme="light"]) .cvbtns button[aria-pressed="true"]{background:#4a4230;border-color:#e8c48a}}
 </style>
 <div class="wrap">
   <header class="top"><h1>韓文學習</h1><span class="sync" id="sync">讀取中…</span><button class="nbell" id="nbell" type="button" aria-label="最近新增" aria-expanded="false" aria-haspopup="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bd" id="nbd" hidden></span></button><div class="npanel" id="npanel" hidden></div></header>
