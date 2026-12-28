@@ -75,29 +75,30 @@ function play(t,a){if(AP.on)apStop();const n=++seq;let u=a&&(ready[a]||inl(a));
 function speak(t){if(!canSpeak)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="ko-KR";u.rate=.9;
   const v=speechSynthesis.getVoices().find(v=>(v.lang||"").startsWith("ko"));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 document.addEventListener("keydown",e=>{const b=e.target.closest&&e.target.closest("[data-say]:not(.say)");if(b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();e.stopPropagation();play(b.dataset.say,b.dataset.audio)}},true);
-document.addEventListener("click",e=>{if(e.target.closest("#ed"))return;const b=e.target.closest("[data-say]");if(b){e.preventDefault();e.stopPropagation();play(b.dataset.say,b.dataset.audio)}},true);
+document.addEventListener("click",e=>{if(e.target.closest("#ed"))return;const b=e.target.closest("[data-say]");if(b&&!b.matches(".cdls.cover-ko .cv.cko:not(.shown)")){e.preventDefault();e.stopPropagation();play(b.dataset.say,b.dataset.audio)}},true);
 
 /* ---------- 連續播放 (2026-12-13): play the list on screen top to bottom, word audio in 單字 mode, 요-form audio in 片語 mode, 1.5 s apart.
    Stops on: tapping 暫停, a speaker, a card, or anything that changes theme/sub/mode/filter/search. ---------- */
-const AP={on:false,loop:false,items:[],i:0,ctx:"",n:0,tm:0,cur:null};
+const AP={on:false,loop:false,items:[],i:0,ctx:"",n:0,tm:0,cur:null,sel:"#out .w"};
 try{AP.loop=!!JSON.parse(localStorage.getItem(LS+"-ap")||"{}").loop}catch(e){}
 const AP_GAP=1500;
-const apCtx=()=>JSON.stringify([st.theme,st.sub,st.view,st.pos,st.kf,st.q.trim(),st.org]);
+const apCtx=()=>AP.sel!=="#out .w"?"media:"+(typeof MD!=="undefined"?MD.cur:""):JSON.stringify([st.theme,st.sub,st.view,st.pos,st.kf,st.q.trim(),st.org]);
 const apIcoPlay='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l12-7z"/></svg>',apIcoPause='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
 const apIcoLoop='<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>';
 function apBtnsH(){return `<button class="tbtn apbtn" type="button" data-ap="1" aria-pressed="${AP.on}">${AP.on?apIcoPause+"暫停":apIcoPlay+"連續播放"}</button><button class="tbtn aploop" type="button" data-aploop="1" aria-pressed="${AP.loop}" aria-label="循環播放">${apIcoLoop}循環</button>`}
-function apBtns(){const b=document.querySelector("#themes [data-ap]"),l=document.querySelector("#themes [data-aploop]");
-  if(b){b.setAttribute("aria-pressed",AP.on);b.innerHTML=AP.on?apIcoPause+"暫停":apIcoPlay+"連續播放";b.disabled=!AP.on&&!document.querySelector("#out .w")}
+function apBtns(){const mb=document.querySelector("#media [data-mdap]");if(mb){const on=AP.on&&AP.sel!=="#out .w";mb.setAttribute("aria-pressed",on);mb.innerHTML=on?apIcoPause+"暫停":apIcoPlay+"連續播放"}
+  const b=document.querySelector("#themes [data-ap]"),l=document.querySelector("#themes [data-aploop]");
+  if(b){const on=AP.on&&AP.sel==="#out .w";b.setAttribute("aria-pressed",on);b.innerHTML=on?apIcoPause+"暫停":apIcoPlay+"連續播放";b.disabled=!AP.on&&!document.querySelector("#out .w")}
   if(l)l.setAttribute("aria-pressed",AP.loop)}
-function apMark(scroll){document.querySelectorAll("#out .w.playing").forEach(e=>e.classList.remove("playing"));if(!AP.on||!AP.cur)return;
-  const el=[...document.querySelectorAll("#out .w")].find(e=>e.dataset.k===AP.cur);if(!el)return;el.classList.add("playing");
+function apMark(scroll){document.querySelectorAll("#out .w.playing,#media .cdr.playing").forEach(e=>e.classList.remove("playing"));if(!AP.on||!AP.cur)return;
+  const el=[...document.querySelectorAll(AP.sel)].find(e=>e.dataset.k===AP.cur);if(!el)return;el.classList.add("playing");
   if(scroll){const r=el.getBoundingClientRect();if(r.top<90||r.bottom>innerHeight-70)el.scrollIntoView({block:"center",behavior:"smooth"})}}
-function apStart(){const rows=[...document.querySelectorAll("#out .w")];
+function apStart(sel){AP.sel=sel||"#out .w";const rows=[...document.querySelectorAll(AP.sel)];
   AP.items=rows.map(r=>{const s=r.querySelector(".say");return s?{k:r.dataset.k,t:s.dataset.say,a:s.dataset.audio||null}:null}).filter(Boolean);
   if(!AP.items.length)return;
   seq++;try{player.pause();player.src=SIL;player.play().catch(()=>{})}catch(e){} /* unlock playback inside the tap */
   if(canSpeak)try{speechSynthesis.cancel()}catch(e){}
-  AP.on=true;AP.i=0;AP.ctx=apCtx();AP.n++;apBtns();prefetch(document.getElementById("out"));apNext()}
+  AP.on=true;AP.i=0;AP.ctx=apCtx();AP.n++;apBtns();prefetch(document.querySelector(AP.sel==="#out .w"?"#out":"#media"));apNext()}
 function apStop(){AP.on=false;AP.n++;clearTimeout(AP.tm);AP.cur=null;player.onended=player.onerror=null;try{player.pause()}catch(e){}
   if(canSpeak)try{speechSynthesis.cancel()}catch(e){}apBtns();apMark()}
 function apNext(){if(!AP.on)return;
@@ -115,7 +116,7 @@ function apNext(){if(!AP.on)return;
     clearTimeout(guard);guard=setTimeout(done,20000)};
   if(!it.a){go(null);return}
   const u=ready[it.a]||inl(it.a);if(u)go(u);else fetchAud(it.a).then(go)}
-function apAfterDraw(){if(!AP.on){apBtns();return}if(apCtx()!==AP.ctx)apStop();else{apBtns();apMark(false)}}
+function apAfterDraw(){if(!AP.on){apBtns();return}if(AP.sel!=="#out .w"||apCtx()!==AP.ctx)apStop();else{apBtns();apMark(false)}}
 
 /* ---------- reading view (same layout as the preview) ---------- */
 function mark(ko,hl){let s=esc(ko);(hl||[]).filter(Boolean).slice().sort((a,b)=>b.length-a.length).forEach(h=>{const e=esc(h);if(e)s=s.split(e).join(`\u0000${e}\u0001`)});
@@ -1119,14 +1120,21 @@ var mdSorted=()=>MEDIA.slice().sort((a,b)=>(b.added||"")<(a.added||"")?-1:(b.add
 var mdDate=a=>a?+a.slice(5,7)+"/"+ +a.slice(8,10):"";
 var safeUrl=u=>/^https?:\/\//i.test(u||"")?u:"";
 function mdThumb(x){const k=mdKind(x),y=ytId(x.url);return `<span class="mdth ${k}${y?" has":""}">${y?`<img src="https://i.ytimg.com/vi/${y}/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}<span class="i" aria-hidden="true">${MDK[k][1]}</span></span>`}
-function mdCard(x){const k=mdKind(x),n=(x.words||[]).length;
+function mdCard(x){const k=mdKind(x),n=(x.words||[]).length,ln=mdRows(x).length;
   return `<button class="mdc" type="button" data-md="${esc(x.id)}">${mdThumb(x)}<span class="tx"><span class="tt"><span class="kind ${k}">${MDK[k][0]}</span>${esc(x.title||"（還沒有標題）")}</span>${x.ko?`<span class="ko sub">${esc(x.ko)}</span>`:""}
-  <small>${[mdDate(x.added),x.todo?"待整理":n?"單字 "+n:""].filter(Boolean).join("・")}</small></span></button>`}
+  <small>${[mdDate(x.added),x.todo?"待整理":ln?x.list.n+" "+ln:n?"單字 "+n:""].filter(Boolean).join("・")}</small></span></button>`}
 function mdRef(r){const w=WORDS.find(v=>v.id===r.w);let e=null;
   if(w&&r.ex)e=[...w.examples,...w.phrases.flatMap(p=>p.examples)].find(x=>x.id===r.ex)||null;
   if(!e&&r.ko)e={ko:r.ko,zh:r.zh||"",hl:r.hl||[],audio:r.audio||null};
   const p=w&&r.ph?w.phrases.find(x=>x.id===r.ph):null;
   return `<div class="mdw"${w?` role="button" tabindex="0" data-mdw="${esc(w.id)}"`:""}><div class="h">${w?`<span class="hw ko">${esc(p?yoFull(p):w.word)}</span>${p?say(yoFull(p),pAud(p)):say(w.word,w.audio)}<span class="z">${esc(p?p.zh:w.meanings.map(m=>m.zh).filter(Boolean).join("；"))}</span>`:`<span class="hw ko">${esc(r.word||"")}</span><span class="z">${esc(r.wzh||"")}</span>`}</div>${e?ex(e):""}</div>`}
+/* 情境小卡 (2026-12-28): x.list={n:"句子"|"單字",groups:[{h,rows:[{ko,zh,gl?:[[ko,zh]],note?,audio}]}]}; one line per row, 說明 collapsed */
+var MDCV=lsGet("kr-mdcover","none");if(!["zh","ko","none"].includes(MDCV))MDCV="none";
+var mdRows=x=>x&&x.list&&Array.isArray(x.list.groups)?x.list.groups.flatMap(g=>g.rows||[]):[];
+function mdKoSpan(v){return esc(v).replace(/[가-힣][가-힣0-9 .?!,~/-]*[가-힣.?!]|[가-힣]/g,m=>`<span class="ko">${m}</span>`)}
+function mdList(x){let i=0;return `<div class="mdtbar"><div class="seg" role="group" aria-label="遮住">${[["zh","遮中文"],["ko","遮韓文"],["none","都不遮"]].map(([k,n])=>`<button type="button" data-mdcv="${k}" aria-pressed="${MDCV===k}">${n}</button>`).join("")}</div><button class="tbtn" type="button" data-mdap="1" aria-pressed="false">${apIcoPlay}連續播放</button></div>
+  <div class="cdls cover-${MDCV}">${x.list.groups.map(g=>`${g.h?`<div class="cdg">${esc(g.h)}</div>`:""}<div class="cdl">${(g.rows||[]).map(r=>{const has=(r.gl&&r.gl.length)||r.note;i++;
+    return `<div class="cdr" data-k="r${i}"><div class="row"><div class="t"><span class="k cv cko"${sa(r.ko,r.audio)}>${esc(r.ko)}</span><span class="z"><span class="cv czh">${esc(r.zh)}</span></span></div>${has?`<button class="more" type="button" data-mdmore="1" aria-expanded="false">說明</button>`:""}${say(r.ko,r.audio)}</div>${has?`<div class="nt">${(r.gl||[]).map(([a,b])=>`<span class="wchip"><b>${esc(a)}</b>${esc(b)}</span>`).join("")}${r.note?mdKoSpan(r.note):""}</div>`:""}</div>`}).join("")}</div>`).join("")}</div>`}
 /* 筆記: "## 標題", "・條列", indented / "→" lines = gray sub-line of the bullet above; Korean shown in Korean font */
 function mdNote(t){const ko=v=>esc(v).replace(/[가-힣][가-힣0-9 .?!,~]*[가-힣.?!]|[가-힣]/g,m=>`<span class="ko">${m}</span>`);
   let h="",li=null;const end=()=>{if(li!==null){h+=`<ul>${li}</ul>`;li=null}};let item="";const push=()=>{if(item){li=(li||"")+`<li>${item}</li>`;item=""}};
@@ -1140,7 +1148,7 @@ function mdJumpTop(){const j=mdEl.querySelector(".mdjump");if(!j)return;j.style.
   const bt=j.getBoundingClientRect().bottom+8;let cur=null;for(const k of ["note","words"]){const h=document.getElementById("mdj-"+k);if(h&&h.getBoundingClientRect().top<=bt+2)cur=k}
   j.querySelectorAll("[data-mdj]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mdj===cur))}
 addEventListener("scroll",()=>{if(SECT==="media"&&MD.cur)mdJumpTop()},{passive:true});addEventListener("resize",()=>{if(SECT==="media"&&MD.cur)mdJumpTop()});
-function mdDraw(){if(SECT!=="media")return;secBar();const x=MD.cur&&MEDIA.find(v=>v.id===MD.cur);if(!x)MD.cur=null;
+function mdDraw(){if(SECT!=="media")return;if(AP.on&&AP.sel!=="#out .w")apStop();secBar();const x=MD.cur&&MEDIA.find(v=>v.id===MD.cur);if(!x)MD.cur=null;
   if(!x){const L=mdSorted().filter(v=>MD.f==="all"||(MD.f==="read"?mdRead(v):!mdRead(v)));
     const c=f=>MEDIA.filter(v=>f==="all"||(f==="read"?mdRead(v):!mdRead(v))).length;
     mdEl.innerHTML=`<div class="mdtools">${[["all","全部"],["read","閱讀"],["listen","聽力"]].map(([k,n])=>`<button class="tchip" type="button" data-mdf="${k}" aria-pressed="${MD.f===k}">${n}<small>${c(k)}</small></button>`).join("")}<button class="tbtn" type="button" data-mdadd="1" style="margin-left:auto">＋ 新增</button></div>
@@ -1149,14 +1157,20 @@ function mdDraw(){if(SECT!=="media")return;secBar();const x=MD.cur&&MEDIA.find(v
   mdEl.innerHTML=`<div class="sthead"><button class="crumbback" type="button" data-mdback="1">${ICO.back}情境</button><span class="kind ${k}">${MDK[k][0]}</span><button class="tbtn" type="button" data-mdedit="1" style="margin-left:auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>編輯</button></div>
   <h2 class="mdtt">${esc(x.title||"（還沒有標題）")}</h2>${x.ko?`<p class="ko mdko">${esc(x.ko)}</p>`:""}
   ${y?`<div class="mdvid"><iframe src="https://www.youtube-nocookie.com/embed/${y}?playsinline=1&rel=0" title="${esc(x.title||"影片")}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`:""}
-  <div class="mdlinks">${u?`<a class="nlink" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${y?"在 YouTube 打開":k==="podcast"?"打開 Podcast":"打開原文"} ›</a>`:""}<span>${x.added?mdDate(x.added)+" 加入":""}</span></div>
-  ${x.todo?`<p class="mdtodo">待整理：跟 Claude 說「整理閱讀聽力」，就會補好標題、筆記和單字。${x.memo?`<span class="mdmemo"><b>你記下的：</b>${x.memo.split(/\n+/).map(l=>l.trim()).filter(Boolean).map(l=>`<span class="ko">${esc(l)}</span>`).join("")}</span>`:""}</p>`:""}
-  <nav class="mdjump" aria-label="跳到">${[["note","筆記",x.note?1:0,""],["words","單字・片語",(x.words||[]).length,(x.words||[]).length],["gram","文法",0,"準備中"]].map(([k,n,ok,c])=>`<button class="tchip" type="button" data-mdj="${k}"${ok?"":" disabled"}>${n}${c!==""?`<small>${c}</small>`:""}</button>`).join("")}</nav>
+  <div class="mdlinks">${u?`<a class="nlink" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${x.src?esc(x.src):y?"在 YouTube 打開":k==="podcast"?"打開 Podcast":"打開原文"} ›</a>`:""}<span>${[x.added?mdDate(x.added)+" 加入":"",mdRows(x).length?x.list.n+" "+mdRows(x).length:""].filter(Boolean).join("・")}</span></div>
+  ${x.todo?`<p class="mdtodo">待整理：跟 Claude 說「整理情境」，就會補好${mdRows(x).length?"說明和語音":"標題、筆記和單字"}。${x.memo?`<span class="mdmemo"><b>你記下的：</b>${x.memo.split(/\n+/).map(l=>l.trim()).filter(Boolean).map(l=>`<span class="ko">${esc(l)}</span>`).join("")}</span>`:""}</p>`:""}
+  ${mdRows(x).length?mdList(x):""}
+  ${mdRows(x).length&&!x.note&&!(x.words||[]).length?"":`<nav class="mdjump" aria-label="跳到">${[["note","筆記",x.note?1:0,""],["words","單字・片語",(x.words||[]).length,(x.words||[]).length],["gram","文法",0,"準備中"]].map(([k,n,ok,c])=>`<button class="tchip" type="button" data-mdj="${k}"${ok?"":" disabled"}>${n}${c!==""?`<small>${c}</small>`:""}</button>`).join("")}</nav>`}
   ${x.note?`<h3 id="mdj-note">筆記</h3><div class="mdnote">${mdNote(x.note)}</div>`:""}
   ${(x.words||[]).length?`<h3 id="mdj-words">單字・片語</h3><div class="mdws">${x.words.map(mdRef).join("")}</div>`:""}
   <button class="stb mute mddel" type="button" data-mddel="1">刪除這篇</button>`;
   prefetch(mdEl);setTimeout(mdJumpTop,0)}
 mdEl.addEventListener("click",async e=>{const b=e.target.closest("button");
+  {const cv=e.target.closest(".cdls .cv");const box=e.target.closest(".cdls");if(cv&&box&&((box.classList.contains("cover-zh")&&cv.classList.contains("czh"))||(box.classList.contains("cover-ko")&&cv.classList.contains("cko")))&&!cv.classList.contains("shown")){e.stopPropagation();cv.classList.add("shown");return}}
+  if(b&&b.dataset.mdcv){MDCV=b.dataset.mdcv;lsSet("kr-mdcover",MDCV);const box=mdEl.querySelector(".cdls");if(box){box.className="cdls cover-"+MDCV;box.querySelectorAll(".cv.shown").forEach(c=>c.classList.remove("shown"))}
+    mdEl.querySelectorAll("[data-mdcv]").forEach(z=>z.setAttribute("aria-pressed",z.dataset.mdcv===MDCV));return}
+  if(b&&b.dataset.mdap){if(AP.on&&AP.sel!=="#out .w")apStop();else{if(AP.on)apStop();apStart("#media .cdr")}return}
+  if(b&&b.dataset.mdmore){const r=b.closest(".cdr");const o=r.classList.toggle("open");b.setAttribute("aria-expanded",o);return}
   if(b&&b.dataset.mdf){MD.f=b.dataset.mdf;mdDraw();return}
   if(b&&b.dataset.mdj){const t=document.getElementById("mdj-"+b.dataset.mdj),j=mdEl.querySelector(".mdjump");if(!t)return;
     const off=(document.querySelector(".bar")?.offsetHeight||0)+(j?j.offsetHeight:0)+6;scrollTo({top:t.getBoundingClientRect().top+scrollY-off,behavior:"smooth"});return}
@@ -1175,31 +1189,43 @@ var MDK0=null,MDE=null,MDWS=[];
 var $md=id=>document.getElementById(id);
 function mdKindChips(){const u=mdUrl($md("mdurl").value),k=MDK0||(u?mdAuto(u):null);
   $md("mdkinds").innerHTML=["video","podcast","article","post"].map(x=>`<button class="tchip" type="button" data-mdk="${x}" aria-pressed="${k===x}">${MDK[x][1]} ${MDK[x][0]}</button>`).join("")}
-function mdGrow(){["mdmemo","mdnote"].forEach(id=>{const t=$md(id);if(!t||t.offsetParent===null)return;t.style.height="auto";t.style.height=Math.max(t.scrollHeight+2,id==="mdnote"?72:96)+"px"})}
+function mdGrow(){["mdmemo","mdnote","mdlines"].forEach(id=>{const t=$md(id);if(!t||t.offsetParent===null)return;t.style.height="auto";t.style.height=Math.max(t.scrollHeight+2,id==="mdnote"?72:96)+"px"})}
 function mdWList(){const el=$md("mdwl");el.innerHTML=MDWS.length?MDWS.map((r,i)=>{const w=WORDS.find(v=>v.id===r.w);const p=w&&r.ph?w.phrases.find(z=>z.id===r.ph):null;
   return `<span class="mdwe"><span class="ko">${esc(p?yoFull(p):w?w.word:r.word||"")}</span><button type="button" data-mdwx="${i}" aria-label="移除">✕</button></span>`}).join(""):`<span class="mdl0">沒有</span>`}
+function mdLinesText(x){return x&&x.list?x.list.groups.map(g=>(g.h?"# "+g.h+"\n":"")+(g.rows||[]).map(r=>r.ko+(r.zh?" "+r.zh:"")).join("\n")).join("\n"):""}
+/* "일 인분 주세요 我要一人份" or "🎁 선물: 禮物" -> {ko,zh}; "# 點餐" starts a group; rows whose Korean is unchanged keep their 說明 and audio */
+function mdParseLines(t,old){const prev={};mdRows(old).forEach(r=>prev[r.ko]=r);const groups=[];let g=null;
+  for(const raw of String(t||"").split("\n")){const l=raw.trim();if(!l)continue;
+    if(/^#/.test(l)){g={h:l.replace(/^#+\s*/,""),rows:[]};groups.push(g);continue}
+    const m=l.match(/^(.*?)\s*[:：\-–]?\s*([\u3400-\u9fff「『（(].*)$/);const ko=(m?m[1]:l).replace(/^[^가-힣A-Za-z0-9]+/,"").replace(/\s*[:：\-–]\s*$/,"").trim(),zh=m?m[2].trim():"";
+    if(!ko)continue;if(!g){g={h:"",rows:[]};groups.push(g)}
+    const o=prev[ko];g.rows.push(o&&(o.zh===zh||!zh)?o:{...(o||{}),ko,zh,audio:o?o.audio:null})}
+  const gs=groups.filter(z=>z.rows.length);return gs.length?{n:(old&&old.list&&old.list.n)||"句子",groups:gs}:null}
 function mdAddOpen(x){MDE=x?x.id:null;mdadd.classList.toggle("editing",!!x);
   $md("mdaddttl").textContent=x?"編輯":"新增";
-  $md("mdurl").value=x?x.url||"":"";$md("mdtitle").value=x?x.title||"":"";$md("mdko").value=x?x.ko||"":"";$md("mdnote").value=x?x.note||"":"";$md("mdmemo").value=x?x.memo||"":"";
+  $md("mdurl").value=x?x.url||"":"";$md("mdtitle").value=x?x.title||"":"";$md("mdko").value=x?x.ko||"":"";$md("mdnote").value=x?x.note||"":"";$md("mdmemo").value=x?x.memo||"":"";$md("mdlines").value=x?mdLinesText(x):"";
   MDK0=x?x.kind||null:null;MDWS=x?(x.words||[]).slice():[];mdWList();mdKindChips();mdadd.hidden=false;mdGrow();if(!x)setTimeout(()=>$md("mdurl").focus(),50)}
 ["input","change","keyup","blur"].forEach(t=>$md("mdurl").addEventListener(t,()=>{if(!MDK0)mdKindChips()}));
 $md("mdurl").addEventListener("paste",()=>setTimeout(()=>{const el=$md("mdurl"),u=mdUrl(el.value);if(u!==el.value)el.value=u;if(!MDK0)mdKindChips()},0));
-$md("mdmemo").addEventListener("input",mdGrow);$md("mdnote").addEventListener("input",mdGrow);
+$md("mdmemo").addEventListener("input",mdGrow);$md("mdlines").addEventListener("input",mdGrow);$md("mdnote").addEventListener("input",mdGrow);
 $md("mdkinds").addEventListener("click",e=>{const b=e.target.closest("[data-mdk]");if(!b)return;MDK0=b.dataset.mdk;mdKindChips()});
 $md("mdwl").addEventListener("click",e=>{const b=e.target.closest("[data-mdwx]");if(!b)return;MDWS.splice(+b.dataset.mdwx,1);mdWList()});
 $md("mdaddx").onclick=()=>mdadd.hidden=true;
 mdadd.addEventListener("click",e=>{if(e.target===mdadd)mdadd.hidden=true});
 $md("mdform").addEventListener("submit",e=>{e.preventDefault();const u=mdUrl($md("mdurl").value),memo=$md("mdmemo").value.trim();
-  if(!/^https?:\/\/\S+$/i.test(u)){toast("請貼上完整的連結");return}
+  const lt=$md("mdlines").value.trim();if(!lt&&!/^https?:\/\/\S+$/i.test(u)){toast(u?"請貼上完整的連結":"貼上連結或句子");return}
+  if(u&&!/^https?:\/\/\S+$/i.test(u)){toast("請貼上完整的連結");return}
   let host="";try{host=new URL(u).hostname.replace(/^www\./,"")}catch(x){}
   if(MDE){const x=MEDIA.find(v=>v.id===MDE);if(!x){mdadd.hidden=true;return}
     const ti=$md("mdtitle").value.trim(),ko=$md("mdko").value.trim(),no=$md("mdnote").value.trim();
-    Object.assign(x,{url:u,kind:MDK0||mdAuto(u)||"article",title:ti||(host?"待整理（"+host+"）":"待整理"),words:MDWS.slice()});
+    const li=mdParseLines(lt,x),lt0=mdLinesText(x).trim();Object.assign(x,{url:u,kind:MDK0||(u&&mdAuto(u))||x.kind||"post",title:ti||x.title||(host?"待整理（"+host+"）":"待整理"),words:MDWS.slice()});
+    if(lt!==lt0){li?x.list=li:delete x.list;if(li&&li.groups.some(g=>g.rows.some(r=>!r.audio)))x.todo=true}
     ko?x.ko=ko:delete x.ko;no?x.note=no:delete x.note;memo?x.memo=memo:delete x.memo;
     saveMedia();mdadd.hidden=true;mdDraw();toast("改好了");return}
-  const x={id:"m"+Date.now().toString(36),url:u,added:ymd(new Date()),title:host?"待整理（"+host+"）":"待整理",todo:true,words:[],...(memo?{memo}:{})};x.kind=MDK0||mdAuto(u)||"article";
+  const ti0=$md("mdtitle").value.trim(),li0=mdParseLines(lt,null);
+  const x={id:"m"+Date.now().toString(36),url:u,added:ymd(new Date()),title:ti0||(host?"待整理（"+host+"）":"待整理"),todo:true,words:[],...(memo?{memo}:{}),...(li0?{list:li0}:{})};x.kind=MDK0||(u&&mdAuto(u))||(li0?"post":"article");
   MEDIA=[x,...MEDIA];saveMedia();mdadd.hidden=true;MD.cur=null;MD.f="all";if(SECT!=="media")setSect("media");else mdDraw();
-  toast(S.token?"存好了，跟 Claude 說「整理閱讀聽力」就會補好":"存在這台裝置了（設定編輯權限才會同步）")});
+  toast(S.token?"存好了，跟 Claude 說「整理情境」就會補好":"存在這台裝置了（設定編輯權限才會同步）")});
 
 /* 單字頁「出自」: the articles / videos a word came from */
 function srcBox(w){const xs=MEDIA.filter(x=>(x.words||[]).some(r=>r.w===w.id));if(!xs.length)return "";
