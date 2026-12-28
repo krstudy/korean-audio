@@ -658,38 +658,6 @@ body.stmode .bar,body.stmode #out,body.stmode #foot,body.mdmode .bar,body.mdmode
 .phc .pt .pact{flex:none;display:flex;align-items:center;gap:2px}
 .phc .pt .pact .say{margin-left:0}
 .htile b{white-space:nowrap;font-size:1.02rem}
-
-/* 情境小卡 2026-12-28 */
-.mdtbar{display:flex;gap:8px;align-items:center;margin:10px 0 4px}
-.mdtbar .seg{flex:1}
-.cdg{font-size:.8rem;font-weight:700;color:var(--muted);margin:12px 2px 4px}
-.cdls>.cdl:first-child{margin-top:8px}
-.cdl{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 10px 0 12px}
-.cdr{border-top:1px solid var(--line);margin:0 -10px 0 -12px;padding:0 10px 0 12px}
-.cdr:first-child{border-top:0}
-.cdr:first-child{border-radius:11px 11px 0 0}.cdr:last-child{border-radius:0 0 11px 11px}.cdr:only-child{border-radius:11px}
-.cdr.playing{background:var(--accent-soft)}
-.cdr .row{display:flex;gap:8px;align-items:center;padding:7px 0}
-.cdr .t{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;row-gap:0}
-.cdr .k{font-family:var(--ko);font-size:1.02rem;font-weight:700;color:var(--head)}
-.cdr .z{color:var(--muted);font-size:.88rem}
-.cdr .more{flex:0 0 auto;font-size:.72rem;color:#7a5a2e;background:#fbf1e1;border:1px solid #efdcbf;border-radius:999px;padding:0 7px;line-height:1.6;font-weight:400}
-.cdr.open .more{background:#efdcbf}
-.cdr .say{width:26px;height:26px}
-.cdr .nt{display:none;margin:-2px 0 8px;padding-left:9px;border-left:2px solid #efdcbf;font-size:.82rem;line-height:1.55;color:var(--muted);word-break:keep-all;overflow-wrap:anywhere}
-.cdr.open .nt{display:block}
-.cdr .nt .ko{font-family:var(--ko)}
-.cdr .nt .wchip{display:inline-block;font-size:.78rem;padding:0 6px;margin:1px 5px 1px 0;line-height:1.5}
-.cdr .nt .wchip b{margin-right:4px}
-.cdls.cover-zh .cv.czh:not(.shown),.cdls.cover-ko .cv.cko:not(.shown){background:var(--line);color:transparent;border-radius:6px;padding:0 4px;cursor:pointer;user-select:none;-webkit-user-select:none;display:inline-block;min-width:4em}
-.cdls.cover-zh .cdr .more,.cdls.cover-ko .cdr .more,.cdls.cover-zh .cdr .nt,.cdls.cover-ko .cdr .nt{display:none}
-:root[data-theme="dark"] .cdr .more{background:#2e2a1f;border-color:#4a4230;color:#e8c48a}:root[data-theme="dark"] .cdr.open .more{background:#4a4230}:root[data-theme="dark"] .cdr .nt{border-left-color:#4a4230}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cdr .more{background:#2e2a1f;border-color:#4a4230;color:#e8c48a}:root:not([data-theme="light"]) .cdr.open .more{background:#4a4230}:root:not([data-theme="light"]) .cdr .nt{border-left-color:#4a4230}}
-.cvbtns{display:flex;gap:8px;margin:10px 0 4px}
-.cvbtns button{flex:1 1 0;min-width:0;white-space:nowrap;padding:7px 4px;border-radius:12px;border:1.5px solid #e6d8c3;background:#fff;color:#6b4a22;font-weight:700;font-size:.92rem}
-.cvbtns button[aria-pressed="true"]{background:#f0e1c9;border-color:#7a5228;color:#5c3c18}
-:root[data-theme="dark"] .cvbtns button{background:var(--surface);border-color:#4a4230;color:#e8c48a}:root[data-theme="dark"] .cvbtns button[aria-pressed="true"]{background:#4a4230;border-color:#e8c48a}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cvbtns button{background:var(--surface);border-color:#4a4230;color:#e8c48a}:root:not([data-theme="light"]) .cvbtns button[aria-pressed="true"]{background:#4a4230;border-color:#e8c48a}}
 </style>
 <div class="wrap">
   <header class="top"><h1>韓文學習</h1><span class="sync" id="sync">讀取中…</span><button class="nbell" id="nbell" type="button" aria-label="最近新增" aria-expanded="false" aria-haspopup="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bd" id="nbd" hidden></span></button><div class="npanel" id="npanel" hidden></div></header>
