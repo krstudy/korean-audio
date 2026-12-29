@@ -1012,17 +1012,21 @@ function hubDraw(){const c=stContinue(),n=WORDS.length,ms=mdSorted().slice(0,3);
   <button class="htile hwide" type="button" data-go="media"><span class="ic" aria-hidden="true">🎬</span><span class="tx"><b>情境</b><small>${MEDIA.length?MEDIA.length+" 篇・":""}影片、文章、Podcast、貼文</small></span>${ICO.next}</button>`}
 hub.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){setSect(g.dataset.go);return}
   if(e.target.closest(".mdbox")&&!e.target.closest("[data-md]")){setSect("media");return}
-  if(e.target.closest("[data-stcont]")){const c=stContinue();setSect("study");if(c){STU={view:"pack",key:c.r.key,i:c.i};stDraw();scrollTo(0,0);syncHist()}return}
+  if(e.target.closest("[data-stcont]")){const c=stContinue();setSect("study");if(c){STU={view:"pack",key:c.r.key,i:c.i,open:c.r.parent||null};stDraw();scrollTo(0,0);syncHist()}return}
   const m=e.target.closest("[data-md]");if(m){setSect("media");MD.cur=m.dataset.md;mdDraw();scrollTo(0,0);syncHist()}});
 
 /* ---------- 背單字 ---------- */
-var STU={view:null,key:null,i:0}; /* view: null = choose a range, "pack" = a pack's list, "end" = pack finished */
+var STU={view:null,key:null,i:0,open:null}; /* view: null = choose a range, "pack" = a pack's list, "end" = pack finished */
 var STRECENT=30;
 function stRanges(){const out=[],d=new Date();d.setDate(d.getDate()-(STRECENT-1));const lim=ymd(d);
   const rec=WORDS.map(w=>[w,addedOf(w)]).filter(x=>x[1]&&x[1]>=lim).sort((a,b)=>a[1]<b[1]?1:a[1]>b[1]?-1:0).map(x=>x[0]);
   if(rec.length)out.push({key:"__recent",name:"最近新增",ko:"",sub:`最近 ${STRECENT} 天`,tk:null,words:rec});
   THEMES.filter(t=>t.words.length).forEach(t=>{const order=[...t.subs];const ws=t.words.map((w,i)=>[w,i,order.indexOf(subOf(w,t.key))]).map(x=>[x[0],x[1],x[2]<0?999:x[2]]).sort((a,b)=>a[2]-b[2]||a[1]-b[1]).map(x=>x[0]);
-    out.push({key:t.key,name:t.virtual?"未分類":t.name,ko:t.ko||"",tk:t.key,words:ws})});return out}
+    out.push({key:t.key,name:t.virtual?"未分類":t.name,ko:t.ko||"",tk:t.key,words:ws});
+    /* each 小分類 is a range of its own (key 主題|小分類); words with no listed 小分類 go to 未分類 */
+    if(t.subs.length){const left=ws.filter(w=>!t.subs.includes(subOf(w,t.key)));
+      [...t.subs,...(left.length?["未分類"]:[])].forEach(sb=>{const sw=sb==="未分類"&&!t.subs.includes("未分類")?left:ws.filter(w=>subOf(w,t.key)===sb);
+        if(sw.length)out.push({key:t.key+"|"+sb,name:t.name+" › "+sb,short:sb,parent:t.key,tk:t.key,words:sw})})}});return out}
 var stTk=(r,w)=>r.tk||rcTk(w);
 function stPacks(r){const n=STP.size,a=[];for(let i=0;i<r.words.length;i+=n)a.push(r.words.slice(i,i+n));return a}
 var stDoneIds=k=>(STP.prog[k]&&STP.prog[k].ids)||{};
@@ -1032,14 +1036,21 @@ function stContinue(){let best=null;for(const r of stRanges()){const p=STP.prog[
 var stRange=k=>stRanges().find(r=>r.key===k)||null;
 function stMeanZh(w,tk){const m=tk?w.meanings.filter(m=>inT(m,tk)):[];return (m.length?m:w.meanings).map(m=>m.zh).filter(Boolean).join("；")}
 var cv=(t,k)=>`<span class="cv ${k||"czh"}" role="button" tabindex="0">${esc(t)}</span>`;
+/* 2026-12-29 背單字 by 小分類 + cover chips: CSS from app.js (iPhone may keep an old index.html) */
+document.head.insertAdjacentHTML("beforeend",`<style>#study .stcovs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 16px}#study .stcovs button{padding:6px 14px;font-size:.88rem}.stsubs{display:grid;gap:6px;margin:-2px 0 4px 14px;padding-left:10px;border-left:2px solid var(--line)}.strng.sub{padding:9px 12px}.strng.sub b{font-size:.95rem}.strng[aria-expanded="true"]{border-color:var(--accent)}</style>`);
+function stRow(r,label){const s=stState(r),all=s.i<0,start=!s.dn;
+  return `<button class="strng${label?" sub":""}" type="button" data-strng="${esc(r.key)}"><span class="n"><b>${r.key==="__recent"?"🔔 ":""}${esc(label||r.name)}</b>${!label&&r.ko?`<span class="ko">${esc(r.ko)}</span>`:""}
+      <small>${r.words.length} 個字・${r.sub?esc(r.sub)+"・":""}${all?"背完 ✓":start?"還沒開始":"背到第 "+(s.i+1)+" 包／共 "+s.ps.length+" 包"}</small>${s.dn?`<span class="bar1"><i style="width:${Math.round(100*s.dn/r.words.length)}%"></i></span>`:""}</span>
+      <span class="go">${all?"再背":start?"開始":"繼續"} ›</span></button>`}
 function stDraw(){if(SECT!=="study")return;secBar();const r=STU.key&&stRange(STU.key);if(!r)STU.view=null;
   if(!STU.view){const rs=stRanges();
     stEl.innerHTML=`<p class="sthint">挑一個範圍，一次背一小包。中文先遮住，自己想意思再點開；每個字只帶你打 ★ 的片語。</p>
     <div class="stsize"><span>一包</span>${[5,8,10].map(n=>`<button class="tchip" type="button" data-stsize="${n}" aria-pressed="${STP.size===n}">${n}</button>`).join("")}<span>個字</span></div>
-    <div class="stlist">${rs.map(r=>{const s=stState(r),all=s.i<0,start=!s.dn;
-      return `<button class="strng" type="button" data-strng="${esc(r.key)}"><span class="n"><b>${r.key==="__recent"?"🔔 ":""}${esc(r.name)}</b>${r.ko?`<span class="ko">${esc(r.ko)}</span>`:""}
-      <small>${r.words.length} 個字・${r.sub?esc(r.sub)+"・":""}${all?"背完 ✓":start?"還沒開始":"背到第 "+(s.i+1)+" 包／共 "+s.ps.length+" 包"}</small>${s.dn?`<span class="bar1"><i style="width:${Math.round(100*s.dn/r.words.length)}%"></i></span>`:""}</span>
-      <span class="go">${all?"再背":start?"開始":"繼續"} ›</span></button>`}).join("")}</div>`;return}
+    <div class="stlist">${rs.filter(r=>!r.parent).map(r=>{const kids=rs.filter(k=>k.parent===r.key);
+      if(!kids.length)return stRow(r);const op=STU.open===r.key;
+      return `<button class="strng" type="button" data-stopen="${esc(r.key)}" aria-expanded="${op}"><span class="n"><b>${esc(r.name)}</b>${r.ko?`<span class="ko">${esc(r.ko)}</span>`:""}
+      <small>${r.words.length} 個字・${kids.length} 個小分類</small></span><span class="go">${op?"收起 ▴":"選小分類 ▾"}</span></button>
+      ${op?`<div class="stsubs">${kids.map(k=>stRow(k,k.short)).join("")}${stRow(r,"全部一起背")}</div>`:""}`}).join("")}</div>`;return}
   const s=stState(r);if(STU.i>=s.ps.length)STU.i=Math.max(0,s.ps.length-1);const pk=s.ps[STU.i]||[];
   const head=`<div class="sthead"><button class="crumbback" type="button" data-stback="1">${ICO.back}背單字</button><span class="crumb"><b>${esc(r.name)}</b>${r.ko?` <span class="tko">${esc(r.ko)}</span>`:""}</span></div>`;
   if(STU.view==="end"){const nx=s.ps.findIndex((p,i)=>i>STU.i&&!stPackDone(r,p)),nx2=nx<0?s.ps.findIndex(p=>!stPackDone(r,p)):nx;
@@ -1049,7 +1060,7 @@ function stDraw(){if(SECT!=="study")return;secBar();const r=STU.key&&stRange(STU
     ${nx2>=0?`<button class="stb" type="button" data-stpack="${nx2}">${nx2===STU.i+1?"下一包":"去第 "+(nx2+1)+" 包"}（第 ${nx2+1} 包）›</button>`:`<p class="sthint" style="text-align:center">「${esc(r.name)}」全部背完了 👏</p>`}
     <button class="stb mute" type="button" data-stback="1">今天先到這裡</button></div>`;return}
   const dn=stDoneIds(r.key);
-  stEl.innerHTML=head+`<div class="seg stcovs" role="group" aria-label="遮住">${[["zh","遮中文"],["ko","遮韓文"],["none","都不遮"]].map(([k,n])=>`<button type="button" data-stcover="${k}" aria-pressed="${STP.cover===k}">${n}</button>`).join("")}</div>
+  stEl.innerHTML=head+`<div class="stcovs" role="group" aria-label="遮住">${[["none","中韓對照"],["zh","只看韓文"],["ko","只看中文"]].map(([k,n])=>`<button class="tchip" type="button" data-stcover="${k}" aria-pressed="${STP.cover===k}">${n}</button>`).join("")}</div>
   <div class="sttools"><span class="lab">第幾包</span><div class="stpacks">${s.ps.map((p,i)=>`<button class="tchip" type="button" data-stpack="${i}" aria-pressed="${i===STU.i}">${i+1}${stPackDone(r,p)?" ✓":""}</button>`).join("")}</div></div>
   <p class="sthint">${STP.cover==="zh"?"點灰格看中文，":STP.cover==="ko"?"點灰格看韓文，":""}點單字看精簡卡</p>
   <div class="stpk cover-${STP.cover}">${pk.map(w=>{const tk=stTk(r,w),ps=stars(w,tk);
@@ -1059,10 +1070,11 @@ function stDraw(){if(SECT!=="study")return;secBar();const r=STU.key&&stRange(STU
   prefetch(stEl)}
 stEl.addEventListener("click",e=>{const t=e.target,b=t.closest("button");
   const c=t.closest(".cv");if(c&&stCovered(c)){c.classList.toggle("shown");return}
+  if(b&&b.dataset.stopen){STU.open=STU.open===b.dataset.stopen?null:b.dataset.stopen;stDraw();return}
   if(b&&b.dataset.stsize){STP.size=+b.dataset.stsize;lsSet("kr-study-v1",STP);stDraw();return}
   if(b&&b.dataset.strng){const r=stRange(b.dataset.strng);if(!r)return;let s=stState(r);
     if(s.i<0){STP.prog[r.key]={ids:{},t:Date.now()};stSync();s=stState(r)}
-    STU={view:"pack",key:r.key,i:Math.max(0,s.i)};stDraw();scrollTo(0,0);syncHist();return}
+    STU={view:"pack",key:r.key,i:Math.max(0,s.i),open:r.parent||STU.open};stDraw();scrollTo(0,0);syncHist();return}
   if(b&&b.dataset.stback){STU.view=null;stDraw();scrollTo(0,0);syncHist();return}
   if(b&&b.dataset.stpack!=null){STU.view="pack";STU.i=+b.dataset.stpack;stDraw();scrollTo(0,0);syncHist();return}
   if(b&&b.dataset.stcover){STP.cover=b.dataset.stcover;lsSet("kr-study-v1",STP);stDraw();return}
