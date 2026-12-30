@@ -1028,7 +1028,7 @@ var DM={data:null,loading:null,cur:null,tab:lsGet("kr-dm-tab","chat"),zh:lsGet("
 #dm .qbph{display:flex;gap:4px}#dm .qbph span{width:84px;height:84px;border-radius:5px 16px 16px 16px;background:var(--accent-soft);display:grid;place-items:center;font-size:.75rem;color:var(--muted);text-align:center}
 #dm .qtm{font-size:.74rem;color:var(--muted);margin:10px 4px 4px}
 #dm .qnc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px}
-#dm .qnc .qk{font-family:var(--ko);font-size:1.02rem;font-weight:700;line-height:1.45;color:var(--head);overflow-wrap:anywhere}#dm .qnc .qk b{color:var(--dmhl)}
+#dm .qnc .qk{font-family:var(--ko);font-size:1.02rem;font-weight:700;line-height:1.45;color:var(--head);overflow-wrap:anywhere}#dm .qnc .qk b{color:inherit;font-weight:inherit}
 #dm .qnc .qz{font-size:.86rem;color:var(--muted);margin-top:1px}
 #dm .qnc::after{content:"";display:block;clear:both}#dm .qana{clear:both}#dm .qnc .qtag{float:right;margin:2px 0 0 10px;font-size:.74rem;color:var(--accent);background:var(--accent-soft);border:0;border-radius:10px;padding:1px 9px;font-family:inherit}
 #dm .qana{margin-top:8px}
