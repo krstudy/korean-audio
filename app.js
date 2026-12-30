@@ -1040,6 +1040,7 @@ var DM={data:null,loading:null,cur:null,tab:lsGet("kr-dm-tab","chat"),zh:lsGet("
 #dm .qsec .qwd{display:inline-block;margin-right:10px}#dm .qsec .qwd b{font-family:var(--ko);font-weight:600;color:var(--head)}#dm .qsec .qwd span{color:var(--muted)}
 #dm .qsec .qko{font-family:var(--ko)}#dm .qsec u{text-decoration:none;background:var(--dmu);border-radius:3px;padding:0 2px;font-weight:700}
 #dm .dmmsg{color:var(--muted);text-align:center;padding:30px 0}
+#dm .qstat{display:flex;gap:8px;margin:4px 0 12px}#dm .qstat div{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:center;font-size:.8rem;color:var(--muted)}#dm .qstat b{display:block;font-size:1.25rem;color:var(--head);font-weight:700;line-height:1.3}
 #dm .qsum{margin-top:14px}#dm .qsum h4{font-size:.86rem;color:var(--muted);margin:0 2px 6px;font-weight:600}
 #dm .qsr{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:6px;font-family:inherit;color:var(--fg);cursor:pointer}
 #dm .qsr.qseen{opacity:.6}#dm .qsr .qsd{display:flex;justify-content:space-between;font-weight:700;color:var(--head);font-size:.92rem}#dm .qsr .qsd span{font-weight:400;color:var(--muted);font-size:.8rem}
@@ -1065,7 +1066,8 @@ function dmCal(){const days=dmDays(),mons=[...new Set(days.map(d=>d.slice(0,7)))
   let g=[...DMWD].map(x=>`<div class="qh">${x}</div>`).join("")+"<div></div>".repeat(first);
   for(let d=1;d<=n;d++){const k=`${DM.mon}-${String(d).padStart(2,"0")}`,has=DM.data.days[k];
     g+=has?`<button class="qd qm${DM.seen[k]?" qseen":""}" type="button" data-dmd="${k}">${d}</button>`:`<div class="qd">${d}</div>`}
-  return `<div class="dmmon"><button type="button" data-dmm="${mi-1}" ${mi>0?"":"disabled"}>‹ ${mi>0?Number(mons[mi-1].slice(5))+"月":""}</button>${y}年${m}月<button type="button" data-dmm="${mi+1}" ${mi<mons.length-1?"":"disabled"}>${mi<mons.length-1?Number(mons[mi+1].slice(5))+"月":""} ›</button></div>
+  const st=DM.data.start||days[0],[sy,sm,sd]=st.split("-").map(Number),now=new Date(),sub=Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(sy,sm-1,sd))/864e5)+1;
+  return `<div class="qstat"><div><b>${sub}</b>訂閱天數</div><div><b>${days.length}</b>성호來的天數</div><div><b>${days.filter(d=>d.startsWith(DM.mon)).length}</b>${m}月來了幾天</div></div><div class="dmmon"><button type="button" data-dmm="${mi-1}" ${mi>0?"":"disabled"}>‹ ${mi>0?Number(mons[mi-1].slice(5))+"月":""}</button>${y}年${m}月<button type="button" data-dmm="${mi+1}" ${mi<mons.length-1?"":"disabled"}>${mi<mons.length-1?Number(mons[mi+1].slice(5))+"月":""} ›</button></div>
   <div class="dmcal">${g}</div><div class="dmleg"><i style="background:var(--dmhl)"></i>有訊息<i style="background:var(--line)"></i>看過了</div>
   ${dmSumList()}<div class="dmsrc">出處：<a href="${esc(DM.data.src)}" target="_blank" rel="noopener">粉絲整理的 DM 網站</a>・只給自己學習用</div>`}
 function dmSumList(){const S=DM.data.sum||{},ds=dmDays().filter(d=>d.startsWith(DM.mon)).reverse();if(!ds.length)return "";
