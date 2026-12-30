@@ -1222,23 +1222,24 @@ function stQuiz(){const x=stPackNow();if(!x)return;const keys=new Set();x.pk.for
 /* lean card: meaning, ★ phrases, one example; prev/next inside the pack; 看完整單字頁 opens the normal word page on top */
 var STC=null;
 function stCardOpen(id){STC=id;stc.hidden=false;document.body.classList.add("locked");stCardDraw();stc.querySelector(".stc-in").scrollTop=0;syncHist()}
-function stCardClose(quiet){if(stc.hidden)return;stc.hidden=true;STC=null;if(sheet.hidden)document.body.classList.remove("locked");if(!quiet)syncHist()}
-function stCardDraw(){const x=stPackNow();const w=x&&WORDS.find(w=>w.id===STC);if(!w){stCardClose();return}
-  const tk=stTk(x.r,w),i=x.pk.findIndex(v=>v.id===w.id),mine=tk?w.meanings.filter(m=>inT(m,tk)):[],ms=mine.length?mine:w.meanings;
-  const exIds=new Set(ms.flatMap(m=>m.example_ids)),e1=w.examples.find(e=>e.ko&&exIds.has(e.id))||w.examples.find(e=>e.ko);
+var STCX=null;
+function stCardClose(quiet){if(stc.hidden)return;stc.hidden=true;STC=null;STCX=null;if(sheet.hidden)document.body.classList.remove("locked");if(!quiet)syncHist()}
+function stCardDraw(){const x=STCX?{pk:STCX.ids.map(id=>WORDS.find(v=>v.id===id)).filter(Boolean),r:null}:stPackNow();const w=x&&WORDS.find(w=>w.id===STC);if(!w){stCardClose();return}
+  const tk=STCX?rcTk(w):stTk(x.r,w),i=x.pk.findIndex(v=>v.id===w.id),mine=tk?w.meanings.filter(m=>inT(m,tk)):[],ms=mine.length?mine:w.meanings;
+  const exIds=new Set(ms.flatMap(m=>m.example_ids)),e1=(STCX&&STCX.ex[w.id])||w.examples.find(e=>e.ko&&exIds.has(e.id))||w.examples.find(e=>e.ko);
   const ps=stars(w,tk),rest=w.phrases.length-ps.length,rl=w.synonyms.length+w.antonyms.length;
-  stc.querySelector(".stc-in").innerHTML=`<div class="stc-h"><span class="pg">第 ${STU.i+1} 包・${i+1}／${x.pk.length}</span>
+  stc.querySelector(".stc-in").innerHTML=`<div class="stc-h"><span class="pg">${STCX?esc(STCX.label):`第 ${STU.i+1} 包`}・${i+1}／${x.pk.length}</span>
     <button class="round" type="button" data-stcp="-1" aria-label="上一個字"${i<=0?" disabled":""}>${ICO.prev}</button><button class="round" type="button" data-stcp="1" aria-label="下一個字"${i>=x.pk.length-1?" disabled":""}>${ICO.next}</button><button class="round" type="button" data-stcx="1" aria-label="關閉">${ICO.x}</button></div>
   <div class="stcard"><div class="dhead"><span class="big"${sa(w.word,w.audio)}>${esc(w.word)}</span>${w.pronunciation?`<span class="pr">${esc(w.pronunciation)}</span>`:""}${say(w.word,w.audio)}${w.pos.length?`<span class="tg" style="margin-left:auto">${esc(w.pos.join("・"))}</span>`:""}</div>
   <h3>意思</h3><ol class="mean">${ms.map(m=>`<li>${esc(m.zh)}</li>`).join("")}</ol>
   <h3>★ 要背的片語</h3>${ps.length?ps.map(p=>`<div class="stph"><span class="t">${phx(p)}<span class="az">${esc(p.zh||"")}</span></span>${say(yoFull(p),pAud(p))}</div>`).join(""):`<p class="note">${w.phrases.length?"沒有打 ★ 的片語（在完整單字頁的片語分頁點 ☆ 就會出現在這裡）":"這個字還沒有片語"}</p>`}
-  ${e1?`<h3>例句</h3>${ex(e1)}`:""}
+  ${e1?`<h3>${STCX&&STCX.ex[w.id]===e1?"這篇的句子":"例句"}</h3>${ex(e1)}`:""}
   <button class="stfull" type="button" data-stfull="1"><span>看完整單字頁 ›</span><small>${[w.examples.length>1?"例句 "+w.examples.length:"",w.phrases.length?"片語 "+w.phrases.length:"",rl?"近反義 "+rl:""].filter(Boolean).join("・")}</small></button></div>`;
   prefetch(stc)}
 stc.addEventListener("click",e=>{const b=e.target.closest("button");if(e.target===stc){stCardClose();return}if(!b)return;
   if(b.dataset.stcx){stCardClose();return}
-  if(b.dataset.stcp){const x=stPackNow();const i=x.pk.findIndex(v=>v.id===STC)+ +b.dataset.stcp;if(x.pk[i]){STC=x.pk[i].id;stCardDraw();stc.querySelector(".stc-in").scrollTop=0}return}
-  if(b.dataset.stfull){const x=stPackNow();st.visible=x.pk.map(w=>[stTk(x.r,w),w.id]);const w=WORDS.find(v=>v.id===STC);openWord(stTk(x.r,w),STC)}});
+  if(b.dataset.stcp){const x=STCX?{pk:STCX.ids.map(id=>WORDS.find(v=>v.id===id)).filter(Boolean)}:stPackNow();const i=x.pk.findIndex(v=>v.id===STC)+ +b.dataset.stcp;if(x.pk[i]){STC=x.pk[i].id;stCardDraw();stc.querySelector(".stc-in").scrollTop=0}return}
+  if(b.dataset.stfull){if(STCX){const ids=STCX.ids,id=STC;st.visible=ids.map(i=>WORDS.find(v=>v.id===i)).filter(Boolean).map(v=>[rcTk(v),v.id]);stCardClose(true);const w=WORDS.find(v=>v.id===id);openWord(rcTk(w),id);return}const x=stPackNow();st.visible=x.pk.map(w=>[stTk(x.r,w),w.id]);const w=WORDS.find(v=>v.id===STC);openWord(stTk(x.r,w),STC)}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!stc.hidden&&sheet.hidden&&ed.hidden)stCardClose()});
 
 /* ---------- 閱讀・聽力 ---------- */
@@ -1320,7 +1321,10 @@ mdEl.addEventListener("click",async e=>{const b=e.target.closest("button");
   if(b&&b.dataset.md){MD.cur=b.dataset.md;mdDraw();scrollTo(0,0);syncHist();return}
   if(b&&b.dataset.mddel){const x=MEDIA.find(v=>v.id===MD.cur);if(!x)return;if(!(await ask(`刪除「${x.title||"這篇"}」？單字本裡的字不會被刪。`,"刪除")))return;
     MEDIA=MEDIA.filter(v=>v.id!==x.id);saveMedia();MD.cur=null;mdDraw();syncHist();toast("已刪除");return}
-  if(b)return;const w=e.target.closest("[data-mdw]");if(w){const x=MEDIA.find(v=>v.id===MD.cur);
+  if(b)return;const w=e.target.closest("[data-mdw]");if(w&&w.closest(".cdr")){const x=MEDIA.find(v=>v.id===MD.cur);const ids=[],exm={};
+    mdRows(x).forEach(r=>(r.gl||[]).forEach(g=>{const id=g[2];if(!id||!WORDS.some(v=>v.id===id))return;if(!ids.includes(id))ids.push(id);if(!exm[id])exm[id]={ko:r.ko,zh:r.zh,audio:r.audio,hl:[]}}));
+    STCX={ids,label:x.title||"情境",ex:exm};stCardOpen(w.dataset.mdw);return}
+  if(w){const x=MEDIA.find(v=>v.id===MD.cur);
     st.visible=(mdRows(x).length?mdRows(x).flatMap(r=>(r.gl||[]).map(g=>({w:g[2]}))):(x.words||[])).map(r=>WORDS.find(v=>v.id===r.w)).filter(Boolean).map(v=>[rcTk(v),v.id]).filter((v,i,a)=>a.findIndex(z=>z[1]===v[1])===i);
     const v=WORDS.find(z=>z.id===w.dataset.mdw);openWord(rcTk(v),v.id)}});
 mdEl.addEventListener("keydown",e=>{const w=e.target.closest("[data-mdw]");if(w&&e.target===w&&(e.key==="Enter"||e.key===" ")){e.preventDefault();w.click()}});
