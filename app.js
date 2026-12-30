@@ -1104,8 +1104,8 @@ async function dmDraw(){if(SECT!=="dm")return;secBar();
   :!(DM.data.ready||[]).includes(d)?`<div class="dmmsg">這天的筆記還在整理中，先看「對話」吧</div>`:`<div class="dmbar"><span class="qn">${nn} 句</span><button class="dmlink" type="button" data-dmall="1">${DM.all?"解析全收起":"解析全展開"}</button></div>${dmNote(d,list)}`}`}
 dmEl.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
   if(t.dataset.dmm!=null){const mons=[...new Set(dmDays().map(d=>d.slice(0,7)))];DM.mon=mons[+t.dataset.dmm]||DM.mon;dmDraw();return}
-  if(t.dataset.dmd){DM.cur=t.dataset.dmd;DM.open.clear();dmDraw();scrollTo(0,0);syncHist();return}
-  if(t.dataset.dmback){DM.cur=null;dmDraw();scrollTo(0,0);syncHist();return}
+  if(t.dataset.dmd){if(!DM.cur)DM.calY=scrollY;DM.cur=t.dataset.dmd;DM.open.clear();dmDraw();scrollTo(0,0);syncHist();return}
+  if(t.dataset.dmback){DM.cur=null;dmDraw();scrollTo(0,DM.calY||0);syncHist();return}
   if(t.dataset.dmt){DM.tab=t.dataset.dmt;lsSet("kr-dm-tab",DM.tab);dmDraw();return}
   if(t.dataset.dmo2){DM.old=t.dataset.dmo2==="1";lsSet("kr-dm-old",DM.old);dmDraw();return}
   if(t.dataset.dmz){DM.zh=t.dataset.dmz==="1";lsSet("kr-dm-zh",DM.zh);dmDraw();return}
@@ -1411,7 +1411,7 @@ function navBack(){if(modalOpen())return false;
   if(!sheet.hidden){closeSheet();return true}
   if(SECT==="study"){if(!stc.hidden){stCardClose(true);return true}if(STU.view){STU.view=null;stDraw();scrollTo(0,0);return true}setSect("home");return true}
   if(SECT==="media"){if(MD.cur){MD.cur=null;mdDraw();scrollTo(0,0);return true}setSect("home");return true}
-  if(SECT==="dm"){if(DM.cur){DM.cur=null;dmDraw();scrollTo(0,0);return true}setSect("home");return true}
+  if(SECT==="dm"){if(DM.cur){DM.cur=null;dmDraw();scrollTo(0,DM.calY||0);return true}setSect("home");return true}
   if(SECT==="rv"){setSect("home");return true}
   if(SECT==="home")return false;
   if(st.q.trim()){st.q="";document.getElementById("q").value="";draw();scrollTo(0,0);return true}
