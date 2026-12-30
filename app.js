@@ -1087,7 +1087,7 @@ async function dmDraw(){if(SECT!=="dm")return;secBar();
   dmEl.innerHTML=`<div class="dmhead"><button type="button" data-dmback="1">${ICO.back}月曆</button><h2>${dmLabel(d)}</h2>
     <button type="button" data-dmd="${pv||""}" ${pv?"":"disabled"}>‹ ${dmShort(pv)}</button><button type="button" data-dmd="${nx||""}" ${nx?"":"disabled"}>${dmShort(nx)} ›</button></div>
   <div class="dmtabs"><button type="button" data-dmt="chat" class="${chat?"on":""}">💬 對話</button><button type="button" data-dmt="note" class="${chat?"":"on"}">📝 筆記</button></div>
-  ${chat?`<div class="dmbar"><span class="qn">${n} 則</span><span style="display:flex;gap:6px"><button class="tchip" type="button" data-dmz="1" aria-pressed="${DM.zh}">中韓對照</button><button class="tchip" type="button" data-dmz="0" aria-pressed="${!DM.zh}">只看韓文</button></span></div>
+  ${chat?`<div class="dmbar"><span class="qn">${n} 則</span><span style="display:flex;gap:6px"><button class="tchip" type="button" data-dmz="0" aria-pressed="${!DM.zh}">韓文</button><button class="tchip" type="button" data-dmz="1" aria-pressed="${DM.zh}">翻譯</button></span></div>
   <div class="dmchat"><div class="dmdate">${esc(dmLabel(d))}</div>${dmChat(list)}</div>`
   :!(DM.data.ready||[]).includes(d)?`<div class="dmmsg">這天的筆記還在整理中，先看「對話」吧</div>`:`<div class="dmbar"><span class="qn">${nn} 句</span><button class="dmlink" type="button" data-dmall="1">${DM.all?"解析全收起":"解析全展開"}</button></div>${dmNote(d,list)}`}`}
 dmEl.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
