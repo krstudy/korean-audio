@@ -988,7 +988,7 @@ var starBtn=(w,p,tk)=>{const on=starIds(w,tk).includes(p.id);return `<button cla
 function toggleStar(wid,pid,tk){const w=WORDS.find(x=>x.id===wid);if(!w)return;const cur=starIds(w,tk);
   STAR[wid]=cur.includes(pid)?cur.filter(x=>x!==pid):[...cur,pid];saveStar();toast(STAR[wid].includes(pid)?"背單字時會出現這個片語":"背單字時不出現這個片語")}
 
-/* ---------- 성호 DM (2026-12-30) ----------
+/* ---------- 成淏 DM (2026-12-30) ----------
    dm.enc (main) = encrypted gzip JSON {src,name,days:{"YYYY-MM-DD":[msg]}}; dmv.json {v} busts the cache.
    msg: t time (only on the last of a group), k Korean | ph photo count | au voice, z 中文, x 1 = no note card (ㅋㅋ, emoji),
    h [parts shown red in 筆記], w [[ko,zh]] 單字, g [[pattern,desc]] 句型, p 發音, f 完整說法 (html, <u> = restored part), b 背景.
@@ -1120,7 +1120,7 @@ function setSect(s){if(s!=="rv"&&s!=="word"&&s!=="study"&&s!=="media"&&s!=="dm")
   rv.hidden=s!=="rv";hub.hidden=s!=="home";stEl.hidden=s!=="study";mdEl.hidden=s!=="media";dmEl.hidden=s!=="dm";
   if(s==="word")draw();
   secDraw();scrollTo(0,0);syncHist()}
-function secBar(){const t=(SECT==="study"&&STU.view)||(SECT==="media"&&MD.cur)||(SECT==="dm"&&DM.cur)?null:{rv:"複習",study:"背單字",media:"情境",dm:"성호 DM"}[SECT];secbar.hidden=!t;if(!t)return;
+function secBar(){const t=(SECT==="study"&&STU.view)||(SECT==="media"&&MD.cur)||(SECT==="dm"&&DM.cur)?null:{rv:"複習",study:"背單字",media:"情境",dm:"成淏 DM"}[SECT];secbar.hidden=!t;if(!t)return;
   secbar.innerHTML=`<button class="crumbback" type="button" data-hub="1">${ICO.back}首頁</button><span class="crumb"><b>${t}</b></span>`}
 function secDraw(){secBar();if(SECT==="home")hubDraw();else if(SECT==="rv")rvDraw();else if(SECT==="study")stDraw();else if(SECT==="media")mdDraw();else if(SECT==="dm")dmDraw()}
 function secRefresh(){if(!STP)return;if(SECT==="home")hubDraw();else if(SECT==="study"){stDraw();if(!stc.hidden)stCardDraw()}else if(SECT==="media")mdDraw()}
@@ -1134,7 +1134,7 @@ function hubDraw(){const c=stContinue(),n=WORDS.length,ms=mdSorted().slice(0,3);
   <button class="htile off" type="button" disabled><span class="ic" aria-hidden="true">✏️</span><b>文法</b><small>準備中</small></button>
   <button class="htile" type="button" data-go="rv"><span class="ic" aria-hidden="true">🔁</span><b>複習</b><small>單字卡・打字</small></button></div>
   <button class="htile hwide" type="button" data-go="media"><span class="ic" aria-hidden="true">🎬</span><span class="tx"><b>情境</b><small>${MEDIA.length?MEDIA.length+" 篇・":""}影片、文章、Podcast、貼文</small></span>${ICO.next}</button>
-  <button class="htile hwide" type="button" data-go="dm"><span class="ic" aria-hidden="true">💬</span><span class="tx"><b>성호 DM</b><small>每天的訊息・單字句型解析</small></span>${ICO.next}</button>`}
+  <button class="htile hwide" type="button" data-go="dm"><span class="ic" aria-hidden="true">💬</span><span class="tx"><b>成淏 DM</b><small>每天的訊息・單字句型解析</small></span>${ICO.next}</button>`}
 hub.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){setSect(g.dataset.go);return}
   if(e.target.closest(".mdbox")&&!e.target.closest("[data-md]")){setSect("media");return}
   if(e.target.closest("[data-stcont]")){const c=stContinue();setSect("study");if(c){STU={view:"pack",key:c.r.key,i:c.i,open:c.r.parent||null};stDraw();scrollTo(0,0);syncHist()}return}
