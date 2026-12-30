@@ -1032,7 +1032,7 @@ var DM={data:null,loading:null,cur:null,tab:lsGet("kr-dm-tab","chat"),zh:lsGet("
 #dm .qnc .qz{font-size:.86rem;color:var(--muted);margin-top:1px}
 #dm .qnc::after{content:"";display:block;clear:both}#dm .qana{clear:both}#dm .qnc .qtag{float:right;margin:2px 0 0 10px;font-size:.74rem;color:var(--accent);background:var(--accent-soft);border:0;border-radius:10px;padding:1px 9px;font-family:inherit}
 #dm .qana{margin-top:8px}
-#dm .qsec{display:flex;gap:8px;font-size:.89rem;line-height:1.55;padding:4px 8px;margin-top:3px;border-radius:6px}
+#dm .qsec{display:flex;gap:8px;font-size:.93rem;line-height:1.55;padding:4px 8px;margin-top:3px;border-radius:6px}
 #dm .qsec:has(.qw){background:color-mix(in srgb,var(--dmw) 35%,transparent)}#dm .qsec:has(.qg){background:color-mix(in srgb,var(--dmg) 35%,transparent)}#dm .qsec:has(.qr){background:color-mix(in srgb,var(--dmr) 35%,transparent)}#dm .qsec:has(.qf){background:color-mix(in srgb,var(--dmf) 35%,transparent)}#dm .qsec:has(.qb){background:color-mix(in srgb,var(--accent-soft) 50%,transparent)}
 #dm .qsec .ql{flex:none;font-size:.74rem;font-weight:600;border-radius:5px;padding:0 6px;height:19px;line-height:19px;margin-top:2px}
 #dm .ql.qw{background:var(--dmw);color:var(--dmwc)}#dm .ql.qg{background:var(--dmg);color:var(--dmgc)}#dm .ql.qr{background:var(--dmr);color:var(--dmrc)}#dm .ql.qf{background:var(--dmf);color:var(--dmfc)}#dm .ql.qb{background:var(--accent-soft);color:var(--muted)}
@@ -1047,7 +1047,7 @@ var DM={data:null,loading:null,cur:null,tab:lsGet("kr-dm-tab","chat"),zh:lsGet("
 #dm .qsr .qst{font-size:.86rem;color:var(--muted);margin-top:2px;line-height:1.5}
 #dm .qsec .qsub{display:block;font-size:.82rem;color:var(--muted);line-height:1.5}
 #dm .qsec .qwd.qx{display:block}#dm .qsec .qpos{font-size:.74rem;color:var(--dmwc);margin:0 2px}
-#dm .qsec .qgi+.qgi{margin-top:3px}
+#dm .qsec .qgi+.qgi{margin-top:3px}#dm .qsec .qwd b,#dm .qsec .qpt,#dm .qsec .qko,#dm .qsec .qsub{font-size:1.07em}#dm .qsec .qsub{font-size:.9em}
 `;document.head.appendChild(c)})();
 async function dmLoad(){if(DM.data)return DM.data;
   if(!DM.loading)DM.loading=(async()=>{let v=Date.now();try{const j=await fetch("dmv.json",{cache:"no-cache"}).then(r=>r.json());if(j&&j.v)v=j.v}catch(e){}
