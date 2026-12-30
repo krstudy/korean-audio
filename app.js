@@ -1040,6 +1040,13 @@ var DM={data:null,loading:null,cur:null,tab:lsGet("kr-dm-tab","chat"),zh:lsGet("
 #dm .qsec .qwd{display:inline-block;margin-right:10px}#dm .qsec .qwd b{font-family:var(--ko);font-weight:600;color:var(--head)}#dm .qsec .qwd span{color:var(--muted)}
 #dm .qsec .qko{font-family:var(--ko)}#dm .qsec u{text-decoration:none;background:var(--dmu);border-radius:3px;padding:0 2px;font-weight:700}
 #dm .dmmsg{color:var(--muted);text-align:center;padding:30px 0}
+#dm .qsum{margin-top:14px}#dm .qsum h4{font-size:.86rem;color:var(--muted);margin:0 2px 6px;font-weight:600}
+#dm .qsr{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:6px;font-family:inherit;color:var(--fg);cursor:pointer}
+#dm .qsr.qseen{opacity:.6}#dm .qsr .qsd{display:flex;justify-content:space-between;font-weight:700;color:var(--head);font-size:.92rem}#dm .qsr .qsd span{font-weight:400;color:var(--muted);font-size:.8rem}
+#dm .qsr .qst{font-size:.86rem;color:var(--muted);margin-top:2px;line-height:1.5}
+#dm .qsec .qsub{display:block;font-size:.82rem;color:var(--muted);line-height:1.5}
+#dm .qsec .qwd.qx{display:block}#dm .qsec .qpos{font-size:.74rem;color:var(--dmwc);margin:0 2px}
+#dm .qsec .qgi+.qgi{margin-top:3px}
 `;document.head.appendChild(c)})();
 async function dmLoad(){if(DM.data)return DM.data;
   if(!DM.loading)DM.loading=(async()=>{let v=Date.now();try{const j=await fetch("dmv.json",{cache:"no-cache"}).then(r=>r.json());if(j&&j.v)v=j.v}catch(e){}
@@ -1060,7 +1067,10 @@ function dmCal(){const days=dmDays(),mons=[...new Set(days.map(d=>d.slice(0,7)))
     g+=has?`<button class="qd qm${DM.seen[k]?" qseen":""}" type="button" data-dmd="${k}">${d}</button>`:`<div class="qd">${d}</div>`}
   return `<div class="dmmon"><button type="button" data-dmm="${mi-1}" ${mi>0?"":"disabled"}>‹ ${mi>0?Number(mons[mi-1].slice(5))+"月":""}</button>${y}年${m}月<button type="button" data-dmm="${mi+1}" ${mi<mons.length-1?"":"disabled"}>${mi<mons.length-1?Number(mons[mi+1].slice(5))+"月":""} ›</button></div>
   <div class="dmcal">${g}</div><div class="dmleg"><i style="background:var(--dmhl)"></i>有訊息<i style="background:var(--line)"></i>看過了</div>
-  <div class="dmsrc">出處：<a href="${esc(DM.data.src)}" target="_blank" rel="noopener">粉絲整理的 DM 網站</a>・只給自己學習用</div>`}
+  ${dmSumList()}<div class="dmsrc">出處：<a href="${esc(DM.data.src)}" target="_blank" rel="noopener">粉絲整理的 DM 網站</a>・只給自己學習用</div>`}
+function dmSumList(){const S=DM.data.sum||{},ds=dmDays().filter(d=>d.startsWith(DM.mon)).reverse();if(!ds.length)return "";
+  const m=Number(DM.mon.slice(5)),wd=d=>{const [a,b,c]=d.split("-").map(Number);return DMWD[new Date(a,b-1,c).getDay()]};
+  return `<div class="qsum"><h4>${m}月的訊息</h4>${ds.map(d=>`<button class="qsr${DM.seen[d]?" qseen":""}" type="button" data-dmd="${d}"><div class="qsd">${dmShort(d)}（${wd(d)}）<span>${DM.data.days[d].length} 則</span></div>${S[d]?`<div class="qst">${esc(S[d])}</div>`:""}</button>`).join("")}</div>`}
 function dmChat(list){const out=[];let cur=[];for(const m of list){cur.push(m);if(m.t){out.push(cur);cur=[]}}if(cur.length)out.push(cur);
   return out.map(g=>`<div class="qgrp"><div class="qav">성호</div><div class="qcol"><div class="qnm">${esc(DM.data.name||"")}</div>${g.map((m,i)=>{
     const b=m.ph?`<div class="qbph">${Array.from({length:m.ph},()=>"<span>📷<br>照片</span>").join("")}</div>`:m.au?`<div class="qbub">🎙 語音訊息</div>`:
@@ -1070,8 +1080,8 @@ function dmNote(d,list){let last="",html="";const times=[];let pend=[];for(const
   list.forEach((m,i)=>{if(m.x||m.ph||m.au||!m.k)return;const key=d+"#"+i,has=m.w||m.g||m.p||m.f||m.b,op=has&&(DM.all||DM.open.has(key));
     if(times[i]&&times[i]!==last){html+=`<div class="qtm">${esc(times[i])}</div>`;last=times[i]}
     let a="";if(op){
-      if(m.w)a+=`<div class="qsec"><span class="ql qw">單字</span><span class="qc">${m.w.map(([k,z])=>`<span class="qwd"><b>${esc(k)}</b> <span>${esc(z)}</span></span>`).join("")}</span></div>`;
-      if(m.g)a+=`<div class="qsec"><span class="ql qg">句型</span><span class="qc">${m.g.map(([p,z])=>`<span class="qpt">${esc(p)}</span>　${esc(z)}`).join("<br>")}</span></div>`;
+      if(m.w)a+=`<div class="qsec"><span class="ql qw">單字</span><span class="qc">${m.w.map(([k,z])=>{const [zz,ch]=String(z).split(">"),P=(DM.data.pos||{})[k];return `<span class="qwd${ch?" qx":""}"><b>${esc(k)}</b>${P?`<span class="qpos">（${esc(P[0])}）</span>`:" "}<span>${esc(zz)}</span>${ch?`<span class="qsub">${esc(ch)}</span>`:""}</span>`}).join("")}</span></div>`;
+      if(m.g)a+=`<div class="qsec"><span class="ql qg">句型</span><span class="qc">${m.g.map(([p,z])=>{const G=DM.data.gu||{},u=G[p+"="+z]||G[p];return `<div class="qgi"><span class="qpt">${esc(p)}</span>　${esc(z)}${u?`<span class="qsub">用法：${esc(u)}</span>`:""}</div>`}).join("")}</span></div>`;
       if(m.p)a+=`<div class="qsec"><span class="ql qr">發音</span><span class="qc qko">${esc(m.p)}</span></div>`;
       if(m.f)a+=`<div class="qsec"><span class="ql qf">完整說法</span><span class="qc qko">${String(m.f).replace(/<(?!\/?u>)/g,"&lt;")}</span></div>`;
       if(m.b)a+=`<div class="qsec"><span class="ql qb">背景</span><span class="qc">${esc(m.b)}</span></div>`}
