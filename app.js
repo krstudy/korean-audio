@@ -1009,7 +1009,7 @@ var DM={data:null,loading:null,cur:null,tab:lsGet("kr-dm-tab","chat"),zh:lsGet("
 #dm .dmcal .qd.qm.qseen{background:none;color:var(--muted);font-weight:400}#dm .dmcal .qd.qm.qseen::after{background:var(--line)}
 #dm .dmleg{font-size:.78rem;color:var(--muted);margin:10px 4px}#dm .dmleg i{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 4px 0 10px;vertical-align:1px}
 #dm .dmsrc{font-size:.75rem;color:var(--muted);margin:14px 4px}#dm .dmsrc a{color:var(--muted)}
-#dm .dmhead{display:flex;align-items:center;gap:8px;margin:4px 0 8px}#dm .dmhead h2{flex:1;margin:0;font-size:1.15rem;color:var(--head)}
+#dm .dmstick{position:sticky;top:0;z-index:4;background:var(--bg);padding-top:env(safe-area-inset-top,0px)}#dm .dmstick .dmbar{margin-bottom:0;padding-bottom:6px}#dm .qnc,#dm .qbrow{scroll-margin-top:150px}#dm .dmhead{display:flex;align-items:center;gap:8px;margin:4px 0 8px}#dm .dmhead h2{flex:1;margin:0;font-size:1.15rem;color:var(--head)}
 #dm .dmhead button{border:0;background:none;color:var(--muted);font:inherit;font-size:.85rem;padding:4px 2px;display:inline-flex;align-items:center}#dm .dmhead button:disabled{opacity:.3}
 #dm .dmhead svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
 #dm .dmtabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin-bottom:8px}
@@ -1096,12 +1096,12 @@ async function dmDraw(){if(SECT!=="dm")return;secBar();
   const d=DM.cur,list=DM.data.days[d],days=dmDays(),i=days.indexOf(d),pv=days[i-1],nx=days[i+1];
   if(!DM.seen[d]){DM.seen[d]=1;lsSet("kr-dm-seen",DM.seen)}
   const chat=DM.tab!=="note",n=list.length,nn=list.filter(m=>!m.x&&m.k).length;
-  dmEl.innerHTML=`<div class="dmhead"><button type="button" data-dmback="1">${ICO.back}月曆</button><h2>${dmLabel(d)}</h2>
+  dmEl.innerHTML=`<div class="dmstick"><div class="dmhead"><button type="button" data-dmback="1">${ICO.back}月曆</button><h2>${dmLabel(d)}</h2>
     <button type="button" data-dmd="${pv||""}" ${pv?"":"disabled"}>‹ ${dmShort(pv)}</button><button type="button" data-dmd="${nx||""}" ${nx?"":"disabled"}>${dmShort(nx)} ›</button></div>
   <div class="dmtabs"><button type="button" data-dmt="chat" class="${chat?"on":""}">💬 對話</button><button type="button" data-dmt="note" class="${chat?"":"on"}">📝 筆記</button></div>
-  ${chat?`<div class="dmbar"><span class="qn">${n} 則・韓國時間</span><span style="display:flex;gap:6px"><button class="tchip" type="button" data-dmz="0" aria-pressed="${!DM.zh}">韓文</button><button class="tchip" type="button" data-dmz="1" aria-pressed="${DM.zh}">翻譯</button></span></div>
+  ${chat?`<div class="dmbar"><span class="qn">${n} 則・韓國時間</span><span style="display:flex;gap:6px"><button class="tchip" type="button" data-dmz="0" aria-pressed="${!DM.zh}">韓文</button><button class="tchip" type="button" data-dmz="1" aria-pressed="${DM.zh}">翻譯</button></span></div></div>
   <div class="dmchat"><div class="dmdate">${esc(dmLabel(d))}</div>${dmChat(list)}</div>`
-  :!(DM.data.ready||[]).includes(d)?`<div class="dmmsg">這天的筆記還在整理中，先看「對話」吧</div>`:`<div class="dmbar"><span class="qn">${nn} 句</span><button class="dmlink" type="button" data-dmall="1">${DM.all?"解析全收起":"解析全展開"}</button></div>${dmNote(d,list)}`}`}
+  :!(DM.data.ready||[]).includes(d)?`</div><div class="dmmsg">這天的筆記還在整理中，先看「對話」吧</div>`:`<div class="dmbar"><span class="qn">${nn} 句</span><button class="dmlink" type="button" data-dmall="1">${DM.all?"解析全收起":"解析全展開"}</button></div></div>${dmNote(d,list)}`}`}
 dmEl.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
   if(t.dataset.dmm!=null){const mons=[...new Set(dmDays().map(d=>d.slice(0,7)))];DM.mon=mons[+t.dataset.dmm]||DM.mon;dmDraw();return}
   if(t.dataset.dmd){if(!DM.cur)DM.calY=scrollY;DM.cur=t.dataset.dmd;DM.open.clear();dmDraw();scrollTo(0,0);syncHist();return}
