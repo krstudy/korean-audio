@@ -1047,7 +1047,7 @@ var DM={data:null,loading:null,cur:null,tab:lsGet("kr-dm-tab","chat"),zh:lsGet("
 #dm .qsr .qst{font-size:.86rem;color:var(--muted);margin-top:2px;line-height:1.5}
 #dm .qsec .qsub{display:block;font-size:.82rem;color:var(--muted);line-height:1.5}
 #dm .qsec .qwd.qx{display:block}#dm .qsec .qpos{font-size:.74rem;color:var(--dmwc);margin:0 2px}
-#dm .qsec .qgi+.qgi{margin-top:3px}#dm .qsec .qwd b,#dm .qsec .qpt,#dm .qsec .qko,#dm .qsec .qsub{font-size:1.07em}#dm .qsec .qsub{font-size:.9em}#dm .qnc .qk{font-size:1.02rem}#dm .qnc .qz{font-size:.88rem}#dm .qsec{font-size:.84rem;line-height:1.6}#dm .qsec .qwd b,#dm .qsec .qpt,#dm .qsec .qko{font-size:1em}#dm .qsec .qsub{font-size:.92em}#dm .qsec .ql{font-size:.72rem}#dm .qbub,#dm .qnc,#dm .qsr{word-break:keep-all;overflow-wrap:anywhere}#dm .qsr .qsd{font-size:.92rem}#dm .qsr .qst{font-size:.84rem}
+#dm .qsec .qgi+.qgi{margin-top:3px}#dm .qsec .qwd b,#dm .qsec .qpt,#dm .qsec .qko,#dm .qsec .qsub{font-size:1.07em}#dm .qsec .qsub{font-size:.9em}#dm .qbub{font-weight:500}#dm .qbub .qbz{font-weight:400}#dm .qnc .qk{font-size:1.02rem}#dm .qnc .qz{font-size:.88rem}#dm .qsec{font-size:.84rem;line-height:1.6}#dm .qsec .qwd b,#dm .qsec .qpt,#dm .qsec .qko{font-size:1em}#dm .qsec .qsub{font-size:.92em}#dm .qsec .ql{font-size:.72rem}#dm .qbub,#dm .qnc,#dm .qsr{word-break:keep-all;overflow-wrap:anywhere}#dm .qsr .qsd{font-size:.92rem}#dm .qsr .qst{font-size:.84rem}
 `;document.head.appendChild(c)})();
 async function dmLoad(){if(DM.data)return DM.data;
   if(!DM.loading)DM.loading=(async()=>{let v=Date.now();try{const j=await fetch("dmv.json",{cache:"no-cache"}).then(r=>r.json());if(j&&j.v)v=j.v}catch(e){}
