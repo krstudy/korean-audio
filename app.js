@@ -1065,14 +1065,14 @@ function dmCal(){const days=dmDays(),mons=[...new Set(days.map(d=>d.slice(0,7)))
   const mi=mons.indexOf(DM.mon),[y,m]=DM.mon.split("-").map(Number),first=new Date(y,m-1,1).getDay(),n=new Date(y,m,0).getDate();
   let g=[...DMWD].map(x=>`<div class="qh">${x}</div>`).join("")+"<div></div>".repeat(first);
   for(let d=1;d<=n;d++){const k=`${DM.mon}-${String(d).padStart(2,"0")}`,has=DM.data.days[k];
-    g+=has?`<button class="qd qm${DM.seen[k]?" qseen":""}" type="button" data-dmd="${k}">${d}</button>`:`<div class="qd">${d}</div>`}
+    g+=has?`<button class="qd qm" type="button" data-dmd="${k}">${d}</button>`:`<div class="qd">${d}</div>`}
   const st=DM.data.start||days[0],[sy,sm,sd]=st.split("-").map(Number),now=new Date(),sub=Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(sy,sm-1,sd))/864e5)+1;
   return `<div class="qstat"><div><b>${sub}</b>訂閱天數</div><div><b>${days.length}</b>成淏來的天數</div><div><b>${days.filter(d=>d.startsWith(DM.mon)).length}</b>${m}月來了幾天</div></div><div class="dmmon"><button type="button" data-dmm="${mi-1}" ${mi>0?"":"disabled"}>‹ ${mi>0?Number(mons[mi-1].slice(5))+"月":""}</button>${y}年${m}月<button type="button" data-dmm="${mi+1}" ${mi<mons.length-1?"":"disabled"}>${mi<mons.length-1?Number(mons[mi+1].slice(5))+"月":""} ›</button></div>
-  <div class="dmcal">${g}</div><div class="dmleg"><i style="background:var(--dmhl)"></i>有訊息<i style="background:var(--line)"></i>看過了</div>
+  <div class="dmcal">${g}</div><div class="dmleg"><i style="background:var(--dmhl)"></i>有訊息</div>
   ${dmSumList()}<div class="dmsrc">出處：<a href="${esc(DM.data.src)}" target="_blank" rel="noopener">粉絲整理的 DM 網站</a>・只給自己學習用</div>`}
 function dmSumList(){const S=DM.data.sum||{},ds=dmDays().filter(d=>d.startsWith(DM.mon)).reverse();if(!ds.length)return "";
   const m=Number(DM.mon.slice(5)),wd=d=>{const [a,b,c]=d.split("-").map(Number);return DMWD[new Date(a,b-1,c).getDay()]};
-  return `<div class="qsum"><h4>${m}月的訊息</h4>${ds.map(d=>`<button class="qsr${DM.seen[d]?" qseen":""}" type="button" data-dmd="${d}"><div class="qsd">${dmShort(d)}（${wd(d)}）<span>${DM.data.days[d].length} 則</span></div>${S[d]?`<div class="qst">${esc(S[d])}</div>`:""}</button>`).join("")}</div>`}
+  return `<div class="qsum"><h4>${m}月的訊息</h4>${ds.map(d=>`<button class="qsr" type="button" data-dmd="${d}"><div class="qsd">${dmShort(d)}（${wd(d)}）<span>${DM.data.days[d].length} 則</span></div>${S[d]?`<div class="qst">${esc(S[d])}</div>`:""}</button>`).join("")}</div>`}
 function dmChat(list){const out=[];let cur=[];for(const m of list){cur.push(m);if(m.t){out.push(cur);cur=[]}}if(cur.length)out.push(cur);
   return out.map(g=>`<div class="qgrp"><div class="qav">성호</div><div class="qcol"><div class="qnm">${esc(DM.data.name||"")}</div>${g.map((m,i)=>{
     const b=m.ph?`<div class="qbph">${Array.from({length:m.ph},()=>"<span>📷<br>照片</span>").join("")}</div>`:m.au?`<div class="qbub">🎙 語音訊息</div>`:
