@@ -1030,7 +1030,7 @@ var DM={data:null,loading:null,cur:null,tab:lsGet("kr-dm-tab","chat"),zh:lsGet("
 #dm .qnc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px}
 #dm .qnc .qk{font-family:var(--ko);font-size:1.02rem;font-weight:700;line-height:1.45;color:var(--head);overflow-wrap:anywhere}#dm .qnc .qk b{color:var(--dmhl)}
 #dm .qnc .qz{font-size:.86rem;color:var(--muted);margin-top:1px}
-#dm .qnc .qtag{display:inline-block;margin-top:6px;font-size:.74rem;color:var(--accent);background:var(--accent-soft);border:0;border-radius:10px;padding:1px 9px;font-family:inherit}
+#dm .qnc::after{content:"";display:block;clear:both}#dm .qana{clear:both}#dm .qnc .qtag{float:right;margin:2px 0 0 10px;font-size:.74rem;color:var(--accent);background:var(--accent-soft);border:0;border-radius:10px;padding:1px 9px;font-family:inherit}
 #dm .qana{margin-top:8px}
 #dm .qsec{display:flex;gap:8px;font-size:.89rem;line-height:1.55;padding:4px 8px;margin-top:3px;border-radius:6px}
 #dm .qsec:has(.qw){background:color-mix(in srgb,var(--dmw) 35%,transparent)}#dm .qsec:has(.qg){background:color-mix(in srgb,var(--dmg) 35%,transparent)}#dm .qsec:has(.qr){background:color-mix(in srgb,var(--dmr) 35%,transparent)}#dm .qsec:has(.qf){background:color-mix(in srgb,var(--dmf) 35%,transparent)}#dm .qsec:has(.qb){background:color-mix(in srgb,var(--accent-soft) 50%,transparent)}
@@ -1075,7 +1075,7 @@ function dmNote(d,list){let last="",html="";const times=[];let pend=[];for(const
       if(m.p)a+=`<div class="qsec"><span class="ql qr">發音</span><span class="qc qko">${esc(m.p)}</span></div>`;
       if(m.f)a+=`<div class="qsec"><span class="ql qf">完整說法</span><span class="qc qko">${String(m.f).replace(/<(?!\/?u>)/g,"&lt;")}</span></div>`;
       if(m.b)a+=`<div class="qsec"><span class="ql qb">背景</span><span class="qc">${esc(m.b)}</span></div>`}
-    html+=`<div class="qnc"><div class="qk">${dmHl(m.k,m.h)}</div>${m.z?`<div class="qz">${esc(m.z).replace(/\n/g,"<br>")}</div>`:""}${has?`<button class="qtag" type="button" data-dmo="${key}">解析 ${op?"▴":"▾"}</button>`:""}${op?`<div class="qana">${a}</div>`:""}</div>`});
+    html+=`<div class="qnc"><div class="qk">${dmHl(m.k,m.h)}</div>${has?`<button class="qtag" type="button" data-dmo="${key}">解析 ${op?"▴":"▾"}</button>`:""}${m.z?`<div class="qz">${esc(m.z).replace(/\n/g,"<br>")}</div>`:""}${op?`<div class="qana">${a}</div>`:""}</div>`});
   return html||`<div class="dmmsg">這天沒有要解析的句子</div>`}
 async function dmDraw(){if(SECT!=="dm")return;secBar();
   if(!DM.data){dmEl.innerHTML=`<div class="dmmsg">${DM.err?"讀不到 DM 資料，請檢查網路後再試一次":"讀取中…"}</div>`;try{await dmLoad();DM.err=false}catch(e){DM.err=true;if(SECT==="dm")dmEl.innerHTML=`<div class="dmmsg">讀不到 DM 資料，請檢查網路後再試一次</div>`;return}if(SECT!=="dm")return}
