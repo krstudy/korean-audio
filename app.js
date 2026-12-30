@@ -994,7 +994,7 @@ function toggleStar(wid,pid,tk){const w=WORDS.find(x=>x.id===wid);if(!w)return;c
    h [parts shown red in 筆記], w [[ko,zh]] 單字, g [[pattern,desc]] 句型, p 發音, f 完整說法 (html, <u> = restored part), b 背景.
    Local only: kr-dm-seen {date:1}, kr-dm-zh (對話 中韓對照), kr-dm-tab. */
 var dmEl=document.getElementById("dm");
-var DM={data:null,loading:null,cur:null,tab:lsGet("kr-dm-tab","chat"),zh:lsGet("kr-dm-zh",true),all:false,open:new Set(),mon:null,seen:lsGet("kr-dm-seen",{}),err:false};
+var DM={data:null,loading:null,cur:null,tab:lsGet("kr-dm-tab","chat"),zh:lsGet("kr-dm-zh",true),all:false,open:new Set(),mon:null,seen:lsGet("kr-dm-seen",{}),old:lsGet("kr-dm-old",false),err:false};
 (()=>{const c=document.createElement("style");c.id="dmcss";c.textContent=`
 #dm{--dmb:#b8f0f2;--dmbd:#a7e8eb;--dmz:#3e6a6c;--dmw:#e3ecf7;--dmwc:#2f5788;--dmg:#fbeccf;--dmgc:#9a5c0a;--dmr:#ece7f6;--dmrc:#5f4b98;--dmf:#e1f0e3;--dmfc:#2f6e3c;--dmu:#cfe8d3;--dmhl:#c8463a;--dmana:#faf8f4}
 :root[data-theme="dark"] #dm{--dmb:#1f4a4c;--dmbd:#2b5d60;--dmz:#9fd3d5;--dmw:#22324a;--dmwc:#a9c4ea;--dmg:#3d3120;--dmgc:#f0c27a;--dmr:#30294a;--dmrc:#c4b5f0;--dmf:#1f3a25;--dmfc:#9fd8a9;--dmu:#2d5a36;--dmhl:#ff8a7a;--dmana:#23211d}
@@ -1041,7 +1041,7 @@ var DM={data:null,loading:null,cur:null,tab:lsGet("kr-dm-tab","chat"),zh:lsGet("
 #dm .qsec .qko{font-family:var(--ko)}#dm .qsec u{text-decoration:none;background:var(--dmu);border-radius:3px;padding:0 2px;font-weight:700}
 #dm .dmmsg{color:var(--muted);text-align:center;padding:30px 0}
 #dm .qstat{display:flex;gap:8px;margin:4px 0 12px}#dm .qstat div{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:center;font-size:.8rem;color:var(--muted)}#dm .qstat b{display:block;font-size:1.25rem;color:var(--head);font-weight:700;line-height:1.3}
-#dm .qsum{margin-top:14px}#dm .qsum h4{font-size:.86rem;color:var(--muted);margin:0 2px 6px;font-weight:600}
+#dm .qsum{margin-top:14px}#dm .qsh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}#dm .qsum h4{font-size:.86rem;color:var(--muted);margin:0 2px;font-weight:600}
 #dm .qsr{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:6px;font-family:inherit;color:var(--fg);cursor:pointer}
 #dm .qsr.qseen{opacity:.6}#dm .qsr .qsd{display:flex;justify-content:space-between;font-weight:700;color:var(--head);font-size:.92rem}#dm .qsr .qsd span{font-weight:400;color:var(--muted);font-size:.8rem}
 #dm .qsr .qst{font-size:.86rem;color:var(--muted);margin-top:2px;line-height:1.5}
@@ -1070,9 +1070,9 @@ function dmCal(){const days=dmDays(),mons=[...new Set(days.map(d=>d.slice(0,7)))
   return `<div class="qstat"><div><b>${sub}</b>訂閱天數</div><div><b>${days.length}</b>成淏來的天數</div><div><b>${days.filter(d=>d.startsWith(DM.mon)).length}</b>${m}月來了幾天</div></div><div class="dmmon"><button type="button" data-dmm="${mi-1}" ${mi>0?"":"disabled"}>‹ ${mi>0?Number(mons[mi-1].slice(5))+"月":""}</button>${y}年${m}月<button type="button" data-dmm="${mi+1}" ${mi<mons.length-1?"":"disabled"}>${mi<mons.length-1?Number(mons[mi+1].slice(5))+"月":""} ›</button></div>
   <div class="dmcal">${g}</div><div class="dmleg"><i style="background:var(--dmhl)"></i>有訊息</div>
   ${dmSumList()}<div class="dmsrc">出處：<a href="${esc(DM.data.src)}" target="_blank" rel="noopener">粉絲整理的 DM 網站</a>・只給自己學習用</div>`}
-function dmSumList(){const S=DM.data.sum||{},ds=dmDays().filter(d=>d.startsWith(DM.mon)).reverse();if(!ds.length)return "";
+function dmSumList(){const S=DM.data.sum||{},ds=dmDays().filter(d=>d.startsWith(DM.mon));if(!DM.old)ds.reverse();if(!ds.length)return "";
   const m=Number(DM.mon.slice(5)),wd=d=>{const [a,b,c]=d.split("-").map(Number);return DMWD[new Date(a,b-1,c).getDay()]};
-  return `<div class="qsum"><h4>${m}月的訊息</h4>${ds.map(d=>`<button class="qsr" type="button" data-dmd="${d}"><div class="qsd">${dmShort(d)}（${wd(d)}）<span>${DM.data.days[d].length} 則</span></div>${S[d]?`<div class="qst">${esc(S[d])}</div>`:""}</button>`).join("")}</div>`}
+  return `<div class="qsum"><div class="qsh"><h4>${m}月的訊息</h4><span style="display:flex;gap:6px"><button class="tchip" type="button" data-dmo2="0" aria-pressed="${!DM.old}">最新</button><button class="tchip" type="button" data-dmo2="1" aria-pressed="${DM.old}">最舊</button></span></div>${ds.map(d=>`<button class="qsr" type="button" data-dmd="${d}"><div class="qsd">${dmShort(d)}（${wd(d)}）<span>${DM.data.days[d].length} 則</span></div>${S[d]?`<div class="qst">${esc(S[d])}</div>`:""}</button>`).join("")}</div>`}
 function dmChat(list){const out=[];let cur=[];for(const m of list){cur.push(m);if(m.t){out.push(cur);cur=[]}}if(cur.length)out.push(cur);
   return out.map(g=>`<div class="qgrp"><div class="qav">성호</div><div class="qcol"><div class="qnm">${esc(DM.data.name||"")}</div>${g.map((m,i)=>{
     const b=m.ph?`<div class="qbph">${Array.from({length:m.ph},()=>"<span>📷<br>照片</span>").join("")}</div>`:m.au?`<div class="qbub">🎙 語音訊息</div>`:
@@ -1107,6 +1107,7 @@ dmEl.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)retur
   if(t.dataset.dmd){DM.cur=t.dataset.dmd;DM.open.clear();dmDraw();scrollTo(0,0);syncHist();return}
   if(t.dataset.dmback){DM.cur=null;dmDraw();scrollTo(0,0);syncHist();return}
   if(t.dataset.dmt){DM.tab=t.dataset.dmt;lsSet("kr-dm-tab",DM.tab);dmDraw();return}
+  if(t.dataset.dmo2){DM.old=t.dataset.dmo2==="1";lsSet("kr-dm-old",DM.old);dmDraw();return}
   if(t.dataset.dmz){DM.zh=t.dataset.dmz==="1";lsSet("kr-dm-zh",DM.zh);dmDraw();return}
   if(t.dataset.dmall){DM.all=!DM.all;DM.open.clear();dmDraw();return}
   if(t.dataset.dmo){const k=t.dataset.dmo;if(DM.all){DM.all=false;dmNoteKeys().forEach(x=>DM.open.add(x))}DM.open.has(k)?DM.open.delete(k):DM.open.add(k);dmDraw()}});
