@@ -913,16 +913,53 @@ const RCDAYS=7;
 function rcList(){const d=new Date();d.setDate(d.getDate()-(RCDAYS-1));const lim=ymd(d);return WORDS.map(w=>[w,addedOf(w)]).filter(x=>x[1]&&x[1]>=lim).sort((a,b)=>a[1]<b[1]?1:a[1]>b[1]?-1:0)}
 function rcIsNew(w,a){if(RCS[w.id])return false;const d=new Date();d.setDate(d.getDate()-(RCDAYS-1));return a>=ymd(d)}
 function rcSeen(id){if(RCS[id])return;RCS[id]=1;try{localStorage.setItem(RCK,JSON.stringify(RCS))}catch(e){}rcBadge();if(!npanel.hidden)rcPanel();if(st.recent&&sheet.hidden===false){const r=document.querySelector(`#out .rcw[data-rc="${CSS.escape(id)}"]`);if(r)r.classList.remove("un")}}
-function rcAllSeen(){rcList().forEach(([w])=>RCS[w.id]=1);try{localStorage.setItem(RCK,JSON.stringify(RCS))}catch(e){}rcBadge();rcPanel();if(st.recent)draw()}
+function rcAllSeen(){rcItems().forEach(o=>{if(o.t==="d"){DM.seen[o.d]=1;lsSet("kr-dm-seen",DM.seen)}else RCS[o.k]=1});try{localStorage.setItem(RCK,JSON.stringify(RCS))}catch(e){}rcBadge();rcPanel();if(st.recent)draw()}
+/* 2026-12-31: the bell also lists 情境 (MEDIA[].added) and 成淏 DM days (dm.enc, loaded in the background); same 7 days.
+   Seen: 情境 = RCS["m:<id>"] (set when its page opens), DM = DM.seen (the DM calendar's own, set when a day opens). */
+/* user 12-31: start with the NEXT new 情境 / DM day, not the ones already there (user then asked to include the 12-31 DM day) */
+const RCB={m:"2026-12-31",d:"2026-12-30"};
+const RCKIND={video:"🎬",post:"📄",article:"📄",audio:"🎧",podcast:"🎧"};
+function rcItems(){const d0=new Date();d0.setDate(d0.getDate()-(RCDAYS-1));const lim=ymd(d0);
+  const it=rcList().map(([w,a])=>({t:"w",a,w,k:w.id,un:rcIsNew(w,a)}));
+  if(typeof MEDIA!=="undefined"&&Array.isArray(MEDIA))MEDIA.forEach(x=>{if(x&&x.added&&x.added>=lim&&x.added>=RCB.m)it.push({t:"m",a:x.added,x,k:"m:"+x.id,un:!RCS["m:"+x.id]})});
+  if(typeof DM!=="undefined"&&DM&&DM.data)Object.keys(DM.data.days).forEach(d=>{if(d>=lim&&d>RCB.d)it.push({t:"d",a:d,d,k:"d:"+d,un:!DM.seen[d]})});
+  const o={d:0,m:1,w:2};return it.map((x,i)=>[x,i]).sort(([p,i],[q,j])=>p.a<q.a?1:p.a>q.a?-1:(o[p.t]-o[q.t])||(i-j)).map(x=>x[0])}
+function rcSeenK(k){if(RCS[k])return;RCS[k]=1;try{localStorage.setItem(RCK,JSON.stringify(RCS))}catch(e){}try{rcBadge();if(!npanel.hidden)rcPanel()}catch(e){}}
+function rcRowAny(o){if(o.t==="w")return rcRow(o.w,o.a);
+  if(o.t==="m"){const x=o.x,t=x.title||x.ko||"情境";return `<div class="rcw${o.un?" un":""}" role="button" tabindex="0" data-rcm="${esc(x.id)}"><div class="l1"><span class="dot"></span><span class="k">${RCKIND[x.kind]||"🎬"} ${esc(t)}</span>${x.title&&x.ko?`<span class="z">${esc(x.ko)}</span>`:""}</div><div class="tags"><span class="rctag none">情境</span></div></div>`}
+  const n=DM.data.days[o.d].length,sm=(DM.data.sum||{})[o.d];const st0=typeof sm==="string"?sm:sm&&sm.s||"";
+  return `<div class="rcw${o.un?" un":""}" role="button" tabindex="0" data-rcd="${o.d}"><div class="l1"><span class="dot"></span><span class="k">💬 成淏 DM</span><span class="z">${n} 則</span></div>${st0?`<div class="rcs">${esc(st0)}</div>`:""}</div>`}
+/* jumps from the bell into another section keep where you were: BJ stack; 返回 / swipe / the page's own back button go there (2026-12-31) */
+var BJ=[];
+function bjKey(){if(SECT==="media")return "media|"+(MD.cur||"");if(SECT==="dm")return "dm|"+(DM.cur||"");
+  if(SECT==="word")return "word|"+(st.recent?"R":"")+"|"+(st.theme||"")+"|"+(st.sub||"")+"|"+st.q.trim();return SECT}
+function bjFix(){const b=BJ[BJ.length-1];if(b&&!b.key){b.key=bjKey();syncHist()}}
+function bjTop(){const b=BJ[BJ.length-1];if(!b||!b.key)return null;if(b.key===bjKey())return b;BJ.length=0;return null}
+function bjStart(){const b={lvl:navLevel(),key:"",sn:{sect:SECT,st:{recent:st.recent,theme:st.theme,sub:st.sub,pos:st.pos,kf:st.kf,view:st.view,q:st.q},ret:RET,rcst:RCST.slice(),
+  md:MD.cur,dm:DM.cur,dmy:DM.calY,stu:{...STU},y:scrollY,sh:sheet.hidden?null:{cur:st.cur,tab:st.tab,y:sheet.scrollTop}}};
+  rcOpenPanel(false);if(!sheet.hidden){sheet.hidden=true;if(stc.hidden)document.body.classList.remove("locked")}BJ.push(b);return b}
+function bjBack(){const b=BJ.pop();if(!b)return;const n=b.sn;
+  if(!sheet.hidden){sheet.hidden=true;document.body.classList.remove("locked")}
+  RET=n.ret;RCST=n.rcst;Object.assign(st,n.st);document.getElementById("q").value=n.st.q;MD.cur=n.md;DM.cur=n.dm;DM.calY=n.dmy;STU=n.stu;
+  if(SECT!==n.sect)setSect(n.sect);else secDraw();if(n.sect==="word")draw();
+  scrollTo(0,n.y);requestAnimationFrame(()=>scrollTo(0,n.y));
+  if(n.sh){openWord(n.sh.cur[0],n.sh.cur[1]);st.tab=n.sh.tab;renderSheet();sheet.scrollTop=n.sh.y}
+  syncHist()}
+function rcGoMedia(id){if(SECT==="media"&&MD.cur===id&&sheet.hidden){rcOpenPanel(false);return}const b=bjStart();
+  MD.cur=id;if(SECT!=="media")setSect("media");else mdDraw();scrollTo(0,0);b.key=bjKey();syncHist()}
+function rcGoDm(d){if(SECT==="dm"&&DM.cur===d&&sheet.hidden){rcOpenPanel(false);return}const b=bjStart();
+  if(SECT==="dm"&&!DM.cur)DM.calY=scrollY;else if(SECT!=="dm")DM.calY=0;
+  DM.cur=d;DM.open.clear();if(SECT!=="dm")setSect("dm");else dmDraw();scrollTo(0,0);b.key=bjKey();try{rcBadge()}catch(e){}syncHist()}
 const nbell=document.getElementById("nbell"),npanel=document.getElementById("npanel"),nbd=document.getElementById("nbd");
-function rcBadge(){const n=rcList().filter(([w,a])=>rcIsNew(w,a)).length;nbd.hidden=!n;nbd.textContent=n>99?"99+":n;nbell.setAttribute("aria-label",n?`最近新增，${n} 個新的字`:"最近新增")}
+function rcBadge(){const n=rcItems().filter(o=>o.un).length;nbd.hidden=!n;nbd.textContent=n>99?"99+":n;nbell.setAttribute("aria-label",n?`最近新增，${n} 個新的`:"最近新增")}
 function rcTags(w){const t=w.tags.topics.filter(x=>TNAMES.has(x.theme));
   return t.length?t.map(x=>`<span class="rctag" role="button" tabindex="0" data-rcth="${esc(x.theme)}" data-rcsub="${esc(x.sub||"")}">${esc(x.theme)}${x.sub?" › "+esc(x.sub):""}</span>`).join(""):`<span class="rctag none">未分類</span>`}
 function rcTk(w){const t=w.tags.topics.find(x=>TNAMES.has(x.theme));return t?t.theme:"__none"}
 function rcRow(w,a){const z=w.meanings.map(m=>m.zh).filter(Boolean).join("；");
   return `<div class="rcw${rcIsNew(w,a)?" un":""}" role="button" tabindex="0" data-rc="${esc(w.id)}"><div class="l1"><span class="dot"></span><span class="k">${esc(w.word)}</span><span class="z">${esc(z)}</span></div><div class="tags">${rcTags(w)}</div></div>`}
-function rcPanel(){const L=rcList(),top=L,un=L.some(([w,a])=>rcIsNew(w,a));
-  npanel.innerHTML=`<div class="nh"><b>最近 7 天新增</b>${un?`<button class="nlink" type="button" data-rcread="1">全部標為已讀</button>`:""}</div><div>${top.length?top.map(([w,a])=>rcRow(w,a)).join(""):`<div class="rcw" style="cursor:default;color:var(--muted)">最近 7 天沒有新增的字</div>`}</div>${L.length>top.length?`<button class="nlink nf" type="button" data-rcall="1">看全部 ›</button>`:""}`}
+function rcPanel(){const L=rcItems(),un=L.some(o=>o.un);let last="",h="";
+  L.forEach(o=>{if(o.a!==last){last=o.a;h+=`<div class="npd">${rcDay(o.a)}</div>`}h+=rcRowAny(o)});
+  npanel.innerHTML=`<div class="nh"><b>最近 7 天新增</b>${un?`<button class="nlink" type="button" data-rcread="1">全部標為已讀</button>`:""}</div><div>${h||`<div class="rcw" style="cursor:default;color:var(--muted)">最近 7 天沒有新增的內容</div>`}</div>`}
 function rcOpenPanel(o){npanel.hidden=!o;nbell.setAttribute("aria-expanded",o);if(o)rcPanel()}
 function rcDay(a){const t=new Date(),y=new Date();y.setDate(t.getDate()-1);const md=+a.slice(5,7)+"/"+ +a.slice(8,10);
   return a===ymd(t)?"今天 "+md:a===ymd(y)?"昨天 "+md:(a.slice(0,4)!==String(t.getFullYear())?a.slice(0,4)+"/":"")+md}
@@ -937,14 +974,16 @@ function rcRetBtn(){const x=RCST[RCST.length-1];if(!x)return "";const l=rcLabel(
 function rcBack(){const x=RCST.pop();if(!x)return;if(!sheet.hidden){sheet.hidden=true;document.body.classList.remove("locked")}
   RET=x.ret;Object.assign(st,{recent:x.recent,theme:x.theme,sub:x.sub,pos:x.pos,kf:x.kf,view:x.view,q:x.q});document.getElementById("q").value=x.q;draw();scrollTo(0,x.y)}
 /* leaving the 單字 page for a bell jump: from 複習 there is no place to keep, so just switch */
-function rcLeave(){rcOpenPanel(false);if(SECT!=="word"){setSect("word");return}if(!sheet.hidden){sheet.hidden=true;document.body.classList.remove("locked")}rcPush()}
-function rcGoAll(){if(st.recent&&!st.q.trim()&&sheet.hidden){rcOpenPanel(false);scrollTo(0,0);return}rcLeave();RET=null;st.q="";document.getElementById("q").value="";st.recent=true;st.theme=null;st.sub=null;st.pos=null;st.kf=null;st.view="word";draw();scrollTo(0,0)}
+function rcLeave(){rcOpenPanel(false);if(SECT!=="word"){bjStart();setSect("word");return}if(!sheet.hidden){sheet.hidden=true;document.body.classList.remove("locked")}rcPush()}
+function rcGoAll(){if(st.recent&&!st.q.trim()&&sheet.hidden){rcOpenPanel(false);scrollTo(0,0);return}rcLeave();RET=null;st.q="";document.getElementById("q").value="";st.recent=true;st.theme=null;st.sub=null;st.pos=null;st.kf=null;st.view="word";draw();scrollTo(0,0);bjFix()}
 /* returns true when it handled the click (rows and tags in the panel or on the 看全部 page) */
 function rcClick(e){const t=e.target;
   if(t.closest("[data-rcread]")){rcAllSeen();return true}
   if(t.closest("[data-rcall]")){rcGoAll();return true}
   const tg=t.closest("[data-rcth]");if(tg){rcLeave();
-    RET=null;st.q="";document.getElementById("q").value="";st.recent=false;st.theme=tg.dataset.rcth;st.sub=tg.dataset.rcsub||null;st.pos=null;st.kf=null;st.view="word";draw();scrollTo(0,0);return true}
+    RET=null;st.q="";document.getElementById("q").value="";st.recent=false;st.theme=tg.dataset.rcth;st.sub=tg.dataset.rcsub||null;st.pos=null;st.kf=null;st.view="word";draw();scrollTo(0,0);bjFix();return true}
+  const rm=t.closest("[data-rcm]");if(rm){rcGoMedia(rm.dataset.rcm);return true}
+  const rd=t.closest("[data-rcd]");if(rd){rcGoDm(rd.dataset.rcd);return true}
   const r=t.closest("[data-rc]");if(r){const w=WORDS.find(x=>x.id===r.dataset.rc);if(!w)return true;
     if(r.closest("#npanel")){rcOpenPanel(false);if(document.body.classList.contains("rvmode")){RCRV=true;setSect("word")}
       st.visible=rcList().map(([x])=>[rcTk(x),x.id])}
@@ -955,14 +994,17 @@ npanel.addEventListener("click",e=>{e.stopPropagation();rcClick(e)});
 document.getElementById("themes").addEventListener("click",e=>{if(e.target.closest("[data-rcread]"))rcAllSeen();if(e.target.closest("[data-rcret]"))rcBack()});
 document.addEventListener("click",e=>{if(!npanel.hidden&&!e.target.closest("#npanel,#nbell"))rcOpenPanel(false)});
 rcBadge();
+setTimeout(()=>{try{dmLoad().then(()=>{rcBadge();if(!npanel.hidden)rcPanel()}).catch(()=>{})}catch(e){}},1200);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!npanel.hidden){rcOpenPanel(false);return}
-  const r=e.target.closest&&e.target.closest("[data-rc],[data-rcth]");if(r&&(e.key==="Enter"||e.key===" ")){e.preventDefault();rcClick({target:r})}});
+  const r=e.target.closest&&e.target.closest("[data-rc],[data-rcth],[data-rcm],[data-rcd]");if(r&&(e.key==="Enter"||e.key===" ")){e.preventDefault();rcClick({target:r})}});
 /* ---------- 首頁、背單字、閱讀・聽力 (2026-12-21) ----------
    Sections: home (hub: 繼續背單字 + tiles 單字片語｜文法｜複習 + 閱讀・聽力 box), word (the old notebook = 查詢), rv (複習),
    study (背單字: a theme cut into small packs, Chinese covered, ★ phrases only, lean card), media (閱讀・聽力: articles / videos / podcasts).
    Synced like the other edits: meta/star {map:{<word id>:[phrase ids]}} (which phrases to learn; a word not in the map = its first phrase),
    meta/study {prog:{<range key>:{ids:{<word id>:1},t}}} (which words of a range are done), meta/media {items:[…]} (filled by Claude). */
 var SECT="word";
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-mdback],[data-dmback],[data-hub],[data-home]");if(!b||!BJ.length)return;
+  if(b.matches("[data-hub],[data-home]")){BJ.length=0;return}if(bjTop()){e.stopPropagation();e.preventDefault();bjBack()}},true);
 var hub=document.getElementById("hub"),stEl=document.getElementById("study"),mdEl=document.getElementById("media"),secbar=document.getElementById("secbar"),stc=document.getElementById("stc");
 var ICO={back:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`,x:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
   prev:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`,next:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`};
@@ -973,7 +1015,7 @@ if(!STP.prog)STP.prog={};if(![5,8,10].includes(STP.size))STP.size=8;if(STP.cover
 function secAbsorb(m){ /* called from applyRemote with the merged map (remote + unsaved local) */
   if(!STP)return; /* the very first load runs before this block */
   const s=m["meta/star"];if(s&&s.map){STAR=s.map;lsSet("kr-star",STAR)}
-  const md=m["meta/media"];if(md&&Array.isArray(md.items)){MEDIA=md.items;lsSet("kr-media",MEDIA)}
+  const md=m["meta/media"];if(md&&Array.isArray(md.items)){MEDIA=md.items;lsSet("kr-media",MEDIA);try{rcBadge()}catch(e){}}
   const p=m["meta/study"];if(p&&p.prog){let mine=false;for(const [k,v] of Object.entries(p.prog)){const o=STP.prog[k];if(!o||(v.t||0)>=(o.t||0))STP.prog[k]=v}
     for(const [k,v] of Object.entries(STP.prog))if(!p.prog[k]||(v.t||0)>(p.prog[k].t||0))mine=true;lsSet("kr-study-v1",STP);if(mine)stSync()}}
 function stSync(){lsSet("kr-study-v1",STP);if(S.token)write("meta/study",{prog:STP.prog,t:Date.now()})}
@@ -1094,7 +1136,7 @@ async function dmDraw(){if(SECT!=="dm")return;secBar();
   if(DM.cur&&!DM.data.days[DM.cur])DM.cur=null;
   if(!DM.cur){dmEl.innerHTML=dmCal();return}
   const d=DM.cur,list=DM.data.days[d],days=dmDays(),i=days.indexOf(d),pv=days[i-1],nx=days[i+1];
-  if(!DM.seen[d]){DM.seen[d]=1;lsSet("kr-dm-seen",DM.seen)}
+  if(!DM.seen[d]){DM.seen[d]=1;lsSet("kr-dm-seen",DM.seen);try{rcBadge()}catch(e){}}
   const chat=DM.tab!=="note",n=list.length,nn=list.filter(m=>!m.x&&m.k).length;
   dmEl.innerHTML=`<div class="dmstick"><div class="dmhead"><button type="button" data-dmback="1">${ICO.back}月曆</button><h2>${dmLabel(d)}</h2>
     <button type="button" data-dmd="${pv||""}" ${pv?"":"disabled"}>‹ ${dmShort(pv)}</button><button type="button" data-dmd="${nx||""}" ${nx?"":"disabled"}>${dmShort(nx)} ›</button></div>
@@ -1288,7 +1330,7 @@ function mdJumpTop(){const j=mdEl.querySelector(".mdjump");if(!j)return;j.style.
   const bt=j.getBoundingClientRect().bottom+8;let cur=null;for(const k of ["note","words"]){const h=document.getElementById("mdj-"+k);if(h&&h.getBoundingClientRect().top<=bt+2)cur=k}
   j.querySelectorAll("[data-mdj]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mdj===cur))}
 addEventListener("scroll",()=>{if(SECT==="media"&&MD.cur)mdJumpTop()},{passive:true});addEventListener("resize",()=>{if(SECT==="media"&&MD.cur)mdJumpTop()});
-function mdDraw(){if(SECT!=="media")return;if(AP.on&&AP.sel!=="#out .w")apStop();secBar();const x=MD.cur&&MEDIA.find(v=>v.id===MD.cur);if(!x)MD.cur=null;
+function mdDraw(){if(SECT!=="media")return;if(AP.on&&AP.sel!=="#out .w")apStop();secBar();const x=MD.cur&&MEDIA.find(v=>v.id===MD.cur);if(!x)MD.cur=null;else rcSeenK("m:"+x.id);
   if(!x){const L=mdSorted().filter(v=>MD.f==="all"||(MD.f==="read"?mdRead(v):!mdRead(v)));
     const c=f=>MEDIA.filter(v=>f==="all"||(f==="read"?mdRead(v):!mdRead(v))).length;
     mdEl.innerHTML=`<div class="mdtools">${[["all","全部"],["read","閱讀"],["listen","聽力"]].map(([k,n])=>`<button class="tchip" type="button" data-mdf="${k}" aria-pressed="${MD.f===k}">${n}<small>${c(k)}</small></button>`).join("")}<button class="tbtn" type="button" data-mdadd="1" style="margin-left:auto">＋ 新增</button></div>
@@ -1402,7 +1444,7 @@ setSect("home");
 const HSTD=navigator.standalone===true;
 var HGO=0,HQ=0;
 function modalOpen(){return document.body.classList.contains("prview")||[...document.querySelectorAll('[aria-modal="true"]')].some(m=>m.id!=="sheet"&&!m.hidden)||(typeof menu!=="undefined"&&!menu.hidden)}
-function navLevel(){const sh=sheet.hidden?0:1;
+function navLevel(){const sh=sheet.hidden?0:1;{const b=BJ.length&&bjTop();if(b)return b.lvl+1+sh}
   if(SECT==="home")return sh;if(SECT==="rv")return 1+sh;
   if(SECT==="study")return 1+(STU.view?1:0)+(stc.hidden?0:1)+sh;
   if(SECT==="media")return 1+(MD.cur?1:0)+sh;
@@ -1413,6 +1455,7 @@ function canBack(){return navLevel()>0}
 let THY=0;try{history.scrollRestoration="manual"}catch(e){}
 function navBack(){if(modalOpen())return false;
   if(!sheet.hidden){closeSheet();return true}
+  if(BJ.length&&bjTop()&&(SECT!=="study"||stc.hidden)){bjBack();return true}
   if(SECT==="study"){if(!stc.hidden){stCardClose(true);return true}if(STU.view){STU.view=null;stDraw();scrollTo(0,0);return true}setSect("home");return true}
   if(SECT==="media"){if(MD.cur){MD.cur=null;mdDraw();scrollTo(0,0);return true}setSect("home");return true}
   if(SECT==="dm"){if(DM.cur){DM.cur=null;dmDraw();scrollTo(0,DM.calY||0);return true}setSect("home");return true}
