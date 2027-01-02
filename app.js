@@ -297,7 +297,7 @@ async function flush(){if(saving||!S.token||!Object.keys(pend).length)return;sav
 function applyRemote(m){let o={},th=null,kn={},od={},rvR=null;
   for(const [k,v] of [...Object.entries(m||{}),...Object.entries(pend)]){ /* unsaved local changes win */
     if(k.startsWith("words/"))o[k.slice(6)]=v;else if(k==="meta/themes")th=v.themes;else if(k==="meta/known")kn={...(v.ids||{})};else if(k==="meta/order")od={words:v.words,phrases:v.phrases};else if(k==="meta/review")rvR=v.items}
-  OV=o;THEMES_OV=th;KNOWN=kn;ORDER=od;cacheLocal();if(rvR)rvAbsorb(rvR);if(typeof secAbsorb==="function")secAbsorb({...(m||{}),...pend})}
+  OV=o;THEMES_OV=th;KNOWN=kn;ORDER=od;cacheLocal();if(rvR)rvAbsorb(rvR);if(typeof secAbsorb==="function")secAbsorb({...(m||{}),...pend});try{if(typeof dmAbsorb==="function")dmAbsorb({...(m||{}),...pend})}catch(e){}}
 function saveWord(w){OV[w.id]={data:w};write("words/"+w.id,{data:w,t:Date.now()})}
 function deleteWord(id){OV[id]={deleted:true};write("words/"+id,{deleted:true,t:Date.now()})}
 function saveThemes(list){THEMES_OV=list;write("meta/themes",{themes:list,t:Date.now()})}
@@ -1089,7 +1089,7 @@ var DM={data:null,loading:null,cur:null,tab:lsGet("kr-dm-tab","chat"),zh:lsGet("
 #dm .qsr .qst{font-size:.86rem;color:var(--muted);margin-top:2px;line-height:1.5}
 #dm .qsec .qsub{display:block;font-size:.82rem;color:var(--muted);line-height:1.5}
 #dm .qsec .qwd.qx{display:block}#dm .qsec .qpos{font-size:.74rem;color:var(--dmwc);margin:0 2px}
-#dm .qsec .qgi+.qgi{margin-top:3px}#dm .qsec .qwd b,#dm .qsec .qpt,#dm .qsec .qko,#dm .qsec .qsub{font-size:1.07em}#dm .qsec .qsub{font-size:.9em}#dm .qsec .qwd .qorg{display:inline-block;margin-left:4px;padding:0 6px;border-radius:5px;background:color-mix(in srgb,var(--muted) 12%,transparent);color:var(--muted);font-size:.8em;line-height:1.5;font-family:var(--ui);font-weight:400}#dm .qbub{font-weight:500}#dm .qbub .qbz{font-weight:400;font-size:.86rem;font-family:var(--ui)}#dm .qnc .qk{font-size:1.02rem}#dm .qnc .qz{font-size:.88rem}#dm .qsec{font-size:.84rem;line-height:1.6}#dm .qsec .qwd b,#dm .qsec .qpt,#dm .qsec .qko{font-size:1em}#dm .qsec .qsub{font-size:.92em}#dm .qsec .ql{font-size:.72rem}#dm .qnc,#dm .qsr{word-break:keep-all;overflow-wrap:anywhere}#dm .qsr .qsd{font-size:.92rem}#dm .qsr .qst{font-size:.84rem}
+#dm .qsec .qgi+.qgi{margin-top:3px}#dm .qsec .qwd b,#dm .qsec .qpt,#dm .qsec .qko,#dm .qsec .qsub{font-size:1.07em}#dm .qsec .qsub{font-size:.9em}#dm .qedit{display:flex;justify-content:flex-end;margin-top:6px}#dm .qedit button{font:inherit;font-size:.78rem;color:var(--muted);background:none;border:1px solid var(--line);border-radius:14px;padding:3px 11px;cursor:pointer}#dm .qsec.qmy{background:color-mix(in srgb,#b48ad8 14%,transparent)}#dm .qsec .ql.qm{background:color-mix(in srgb,#b48ad8 28%,transparent);color:#6d4a94}#dm .qedb{font-size:.72rem;color:var(--muted);margin-left:6px;font-family:var(--ui)}#dmed{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.35)}#dmed .dmes{position:absolute;left:0;right:0;bottom:0;top:max(56px,env(safe-area-inset-top,0px));overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg);border-radius:18px 18px 0 0;padding:16px 18px calc(30px + env(safe-area-inset-bottom,0px));font-family:var(--ui);color:var(--ink);max-width:640px;margin:0 auto;box-sizing:border-box}#dmed h3{margin:0 0 4px;font-size:17px}#dmed .dmek{font-weight:700;font-size:15px;margin-bottom:6px;color:var(--muted)}#dmed .dmel{font-size:12.5px;color:var(--muted);margin:12px 0 5px;display:flex;justify-content:space-between;align-items:center}#dmed .dmel button{font:inherit;color:var(--accent,#6b6b3a);background:none;border:0;padding:2px 0;cursor:pointer}#dmed textarea,#dmed input{box-sizing:border-box;width:100%;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--card,#fff);color:inherit;resize:vertical}#dmed textarea{min-height:42px}#dmed .dmer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 30px;gap:6px;align-items:center;margin-bottom:6px}#dmed .dmer button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--muted);font-size:14px;padding:0;cursor:pointer}#dmed .dmeb{display:flex;gap:10px;margin-top:18px}#dmed .dmeb button{flex:1;padding:11px;border-radius:12px;font:inherit;font-size:15px;border:1px solid var(--line);background:none;color:inherit;cursor:pointer}#dmed .dmeb .p{background:#6b6b3a;color:#fff;border:0}#dmed .dmerv{display:block;margin:14px auto 0;background:none;border:0;font:inherit;font-size:12.5px;color:var(--muted);cursor:pointer}#dm .qsec .qwd .qorg{display:inline-block;margin-left:4px;padding:0 6px;border-radius:5px;background:color-mix(in srgb,var(--muted) 12%,transparent);color:var(--muted);font-size:.8em;line-height:1.5;font-family:var(--ui);font-weight:400}#dm .qbub{font-weight:500}#dm .qbub .qbz{font-weight:400;font-size:.86rem;font-family:var(--ui)}#dm .qnc .qk{font-size:1.02rem}#dm .qnc .qz{font-size:.88rem}#dm .qsec{font-size:.84rem;line-height:1.6}#dm .qsec .qwd b,#dm .qsec .qpt,#dm .qsec .qko{font-size:1em}#dm .qsec .qsub{font-size:.92em}#dm .qsec .ql{font-size:.72rem}#dm .qnc,#dm .qsr{word-break:keep-all;overflow-wrap:anywhere}#dm .qsr .qsd{font-size:.92rem}#dm .qsr .qst{font-size:.84rem}
 `;document.head.appendChild(c)})();
 async function dmLoad(){if(DM.data)return DM.data;
   if(!DM.loading)DM.loading=(async()=>{let v=Date.now();try{const j=await fetch("dmv.json",{cache:"no-cache"}).then(r=>r.json());if(j&&j.v)v=j.v}catch(e){}
@@ -1121,16 +1121,49 @@ function dmChat(list){const out=[];let cur=[];for(const m of list){cur.push(m);i
       `<div class="qbub"><div>${esc(m.k).replace(/\n/g,"<br>")}</div>${DM.zh&&m.z?`<div class="qbz">${esc(m.z).replace(/\n/g,"<br>")}</div>`:""}</div>`;
     return `<div class="qbrow">${b}${i===g.length-1&&m.t?`<time>${esc(m.t)}</time>`:""}</div>`}).join("")}</div></div>`).join("")}
 function dmNote(d,list){let last="",html="";const times=[];let pend=[];for(const m of list){pend.push(m);if(m.t){pend.forEach(x=>times.push(m.t));pend=[]}}pend.forEach(()=>times.push(""));
-  list.forEach((m,i)=>{if(m.x||m.ph||m.au||!m.k)return;const key=d+"#"+i,has=m.w||m.g||m.p||m.f||m.b,op=has&&(DM.all||DM.open.has(key));
+  list.forEach((m0,i)=>{if(m0.x||m0.ph||m0.au||!m0.k)return;const key=d+"#"+i,E=dmE(key),m=E?{...m0,...E}:m0,has=m.w||m.g||m.p||m.f||m.b||m.my,op=has&&(DM.all||DM.open.has(key));
     if(times[i]&&times[i]!==last){html+=`<div class="qtm">${esc(times[i])}</div>`;last=times[i]}
     let a="";if(op){
       if(m.w)a+=`<div class="qsec"><span class="ql qw">單字</span><span class="qc">${m.w.map(([k,z])=>{const [zz,ch]=String(z).split(">"),P=(DM.data.pos||{})[k];const O=(DM.data.org||{})[k];return `<span class="qwd${ch?" qx":""}"><b>${esc(k)}</b>${P?`<span class="qpos">（${esc(P[0])}）</span>`:" "}<span>${esc(zz)}</span>${O?`<span class="qorg">${esc(O)}</span>`:""}${ch?`<span class="qsub">${esc(ch)}</span>`:""}</span>`}).join("")}</span></div>`;
       if(m.g)a+=`<div class="qsec"><span class="ql qg">句型</span><span class="qc">${m.g.map(([p,z])=>{const G=DM.data.gu||{},u=G[p+"="+z]||G[p];return `<div class="qgi"><span class="qpt">${esc(p)}</span>　${esc(z)}${u?`<span class="qsub">用法：${esc(u)}</span>`:""}</div>`}).join("")}</span></div>`;
       if(m.p)a+=`<div class="qsec"><span class="ql qr">發音</span><span class="qc qko">${esc(m.p)}</span></div>`;
       if(m.f)a+=`<div class="qsec"><span class="ql qf">完整說法</span><span class="qc qko">${String(m.f).replace(/<(?!\/?u>)/g,"&lt;")}</span></div>`;
-      if(m.b)a+=`<div class="qsec"><span class="ql qb">背景</span><span class="qc">${esc(m.b)}</span></div>`}
-    html+=`<div class="qnc"><div class="qk">${dmHl(m.k,m.h)}</div>${has?`<button class="qtag" type="button" data-dmo="${key}">解析 ${op?"▴":"▾"}</button>`:""}${m.z?`<div class="qz">${esc(m.z).replace(/\n/g,"<br>")}</div>`:""}${op?`<div class="qana">${a}</div>`:""}</div>`});
+      if(m.b)a+=`<div class="qsec"><span class="ql qb">背景</span><span class="qc">${esc(m.b)}</span></div>`;if(m.my)a+=`<div class="qsec qmy"><span class="ql qm">我的筆記</span><span class="qc">${esc(m.my).replace(/\n/g,"<br>")}</span></div>`;a+=`<div class="qedit"><button type="button" data-dme="${key}">✎ 編輯筆記</button></div>`}
+    html+=`<div class="qnc"><div class="qk">${dmHl(m.k,m.h)}</div>${has?`<button class="qtag" type="button" data-dmo="${key}">解析 ${op?"▴":"▾"}</button>`:`<button class="qtag" type="button" data-dme="${key}">✎ 編輯</button>`}${m.z||E?`<div class="qz">${esc(m.z||"").replace(/\n/g,"<br>")}${E?`<span class="qedb">・已編輯</span>`:""}</div>`:""}${op?`<div class="qana">${a}</div>`:""}</div>`});
   return html||`<div class="dmmsg">這天沒有要解析的句子</div>`}
+var DME=lsGet("kr-dme",{});
+function dmE(key){const e=DME[key];if(!e||e.reset)return null;const o={};for(const f of ["z","w","g","f","b","my"])if(f in e)o[f]=(Array.isArray(e[f])?e[f].length:e[f])?e[f]:null;return Object.keys(o).length?o:null}
+function dmAbsorb(m){const n={};for(const [k,v] of Object.entries(m||{}))if(k.startsWith("dme/"))n[k.slice(4)]=v;
+  if(JSON.stringify(n)===JSON.stringify(DME))return;DME=n;lsSet("kr-dme",DME);if(SECT==="dm"&&DM.cur&&DM.tab==="note"&&!document.getElementById("dmed")){const y=scrollY;dmDraw().then(()=>scrollTo(0,y))}}
+function dmEdit(key){const [d,ix]=key.split("#"),m0=(DM.data.days[d]||[])[+ix];if(!m0)return;const E=dmE(key),m=E?{...m0,...E}:m0;
+  const uf=s=>String(s||"").replace(/<\/?u>/g,""),gz=z=>String(z).split(">")[0];
+  const row=(a,b)=>`<div class="dmer"><input value="${esc(a)}" autocapitalize="off"><input value="${esc(b)}"><button type="button" data-x="1" aria-label="刪除">✕</button></div>`;
+  const w=document.createElement("div");w.id="dmed";w.setAttribute("role","dialog");w.setAttribute("aria-modal","true");
+  w.innerHTML=`<div class="dmes"><h3>✎ 編輯筆記</h3><div class="dmek">${esc(m0.k)}</div>
+  <div class="dmel">中文翻譯</div><textarea data-f="z" rows="2">${esc(m.z||"")}</textarea>
+  <div class="dmel"><span>單字</span><button type="button" data-add="w">＋新增</button></div><div data-rows="w">${(m.w||[]).map(([k,z])=>row(k,gz(z))).join("")}</div>
+  <div class="dmel"><span>句型</span><button type="button" data-add="g">＋新增</button></div><div data-rows="g">${(m.g||[]).map(([k,z])=>row(k,z)).join("")}</div>
+  <div class="dmel">完整說法</div><textarea data-f="f" rows="2" autocapitalize="off">${esc(uf(m.f))}</textarea>
+  <div class="dmel">背景</div><textarea data-f="b" rows="2">${esc(m.b||"")}</textarea>
+  <div class="dmel">我的筆記</div><textarea data-f="my" rows="3">${esc(m.my||"")}</textarea>
+  <div class="dmeb"><button type="button" data-c="1">取消</button><button type="button" class="p" data-s="1">儲存</button></div>
+  ${DME[key]&&!DME[key].reset?`<button type="button" class="dmerv" data-rv="1">還原成原本的筆記</button>`:""}</div>`;
+  document.body.append(w);const y=scrollY;document.documentElement.style.overflow="hidden";
+  const close=()=>{w.remove();document.documentElement.style.overflow="";scrollTo(0,y)};
+  const done=v=>{DME[key]=v;lsSet("kr-dme",DME);write("dme/"+key,v);close();dmDraw().then(()=>scrollTo(0,y))};
+  w.addEventListener("click",e=>{if(e.target===w){close();return}const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.x){b.parentElement.remove();return}
+    if(b.dataset.add){const box=w.querySelector(`[data-rows="${b.dataset.add}"]`);box.insertAdjacentHTML("beforeend",row("",""));box.lastElementChild.querySelector("input").focus();return}
+    if(b.dataset.c){close();return}
+    if(b.dataset.rv){if(b.dataset.sure){done({reset:1,t:Date.now()})}else{b.dataset.sure=1;b.textContent="確定要還原嗎？再按一次"}return}
+    if(b.dataset.s){const v=f=>w.querySelector(`[data-f="${f}"]`).value.trim();
+      const rows=t=>[...w.querySelectorAll(`[data-rows="${t}"] .dmer`)].map(r=>[...r.querySelectorAll("input")].map(i=>i.value.trim())).filter(([a,b])=>a||b);
+      const ow={};(m0.w||[]).forEach(([k,z])=>ow[k]=z);
+      const nw=rows("w").map(([k,z])=>ow[k]!=null&&gz(ow[k])===z?[k,ow[k]]:[k,z]);
+      const n={z:v("z")||null,w:nw.length?nw:null,g:rows("g").length?rows("g"):null,f:v("f")===uf(m0.f)?(m0.f||null):(v("f")||null),b:v("b")||null,my:v("my")||null};
+      const o={z:m0.z||null,w:m0.w&&m0.w.length?m0.w:null,g:m0.g&&m0.g.length?m0.g:null,f:m0.f||null,b:m0.b||null,my:null};
+      const diff={};for(const k in n)if(JSON.stringify(n[k])!==JSON.stringify(o[k]))diff[k]=n[k]===null?(Array.isArray(o[k])?[]:""):n[k];
+      done(Object.keys(diff).length?{...diff,t:Date.now()}:{reset:1,t:Date.now()})}})}
 async function dmDraw(){if(SECT!=="dm")return;secBar();
   if(!DM.data){dmEl.innerHTML=`<div class="dmmsg">${DM.err?"讀不到 DM 資料，請檢查網路後再試一次":"讀取中…"}</div>`;try{await dmLoad();DM.err=false}catch(e){DM.err=true;if(SECT==="dm")dmEl.innerHTML=`<div class="dmmsg">讀不到 DM 資料，請檢查網路後再試一次</div>`;return}if(SECT!=="dm")return}
   if(DM.cur&&!DM.data.days[DM.cur])DM.cur=null;
@@ -1152,6 +1185,7 @@ dmEl.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)retur
   if(t.dataset.dmo2){DM.old=t.dataset.dmo2==="1";lsSet("kr-dm-old",DM.old);dmDraw();return}
   if(t.dataset.dmz){DM.zh=t.dataset.dmz==="1";lsSet("kr-dm-zh",DM.zh);dmDraw();return}
   if(t.dataset.dmall){DM.all=!DM.all;DM.open.clear();dmDraw();return}
+  if(t.dataset.dme){dmEdit(t.dataset.dme);return}
   if(t.dataset.dmo){const k=t.dataset.dmo;if(DM.all){DM.all=false;dmNoteKeys().forEach(x=>DM.open.add(x))}DM.open.has(k)?DM.open.delete(k):DM.open.add(k);dmDraw()}});
 function dmNoteKeys(){const d=DM.cur,l=DM.data.days[d]||[];return l.map((m,i)=>d+"#"+i)}
 
